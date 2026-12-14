@@ -3,10 +3,9 @@
 -- The seven invariants must all read 0. The counts below them are not pass/fail: they are the
 -- answer to "does the data contain the cases the schema allows", which is what makes the eight
 -- questions worth asking. Recorded output: D3_data_queries/checks.out.txt
-\pset pager off
-\timing off
+-- Plain SQL, no psql backslash commands, so it also runs pasted into DBeaver.
 
-\echo '=== invariants: every number here must be 0'
+-- Every number in this first result must be 0.
 SELECT 'balance <> ledger sum' AS invariant, count(*) AS rows FROM company c
   WHERE c.credit_balance <> (SELECT COALESCE(sum(delta),0) FROM credit_transaction ct WHERE ct.company_id = c.company_id)
 UNION ALL SELECT 'company credit below zero', count(*) FROM company WHERE credit_balance < 0
@@ -28,19 +27,17 @@ UNION ALL SELECT 'payment with no rate on or before its day', count(*)
 UNION ALL SELECT 'access event at the wrong location for its space', count(*)
   FROM access_event e JOIN space s ON s.space_id = e.space_id WHERE s.location_id <> e.location_id;
 
-\echo '=== size'
-SELECT (SELECT count(*) FROM booking) AS booking, (SELECT count(*) FROM access_event) AS access_event,
+SELECT 'row counts' AS section, (SELECT count(*) FROM booking) AS booking, (SELECT count(*) FROM access_event) AS access_event,
        (SELECT count(*) FROM credit_transaction) AS credit_transaction, (SELECT count(*) FROM payment) AS payment,
        (SELECT count(*) FROM member) AS member, (SELECT count(*) FROM space) AS space;
 
-\echo '=== the window'
-SELECT min((starts_at AT TIME ZONE 'Asia/Bangkok')::date)::text || ' .. '
+SELECT 'window' AS section, min((starts_at AT TIME ZONE 'Asia/Bangkok')::date)::text || ' .. '
        || max((starts_at AT TIME ZONE 'Asia/Bangkok')::date)::text AS local_span,
        count(DISTINCT (starts_at AT TIME ZONE 'Asia/Bangkok')::date) AS days,
        count(*) FILTER (WHERE starts_at > timestamptz '2026-12-15 00:00+07') AS after_the_asof_date
 FROM booking;
 
-\echo '=== how full the spaces are: the number the scale was chosen from'
+-- How full the spaces are: the number the scale was chosen from.
 SELECT s.space_type, count(*) AS confirmed_bookings,
        round(avg(extract(epoch FROM b.ends_at - b.starts_at) / 3600), 2) AS avg_hours,
        round(100.0 * sum(extract(epoch FROM b.ends_at - b.starts_at) / 3600)
@@ -49,8 +46,8 @@ FROM booking b JOIN space s USING (space_id) JOIN location l USING (location_id)
 WHERE b.status = 'confirmed' AND extract(isodow FROM b.starts_at AT TIME ZONE l.timezone) < 6
 GROUP BY 1 ORDER BY 1;
 
-\echo '=== does the data contain what the schema allows'
-SELECT (SELECT count(*) FROM access_event WHERE source = 'wifi')                 AS wifi_events,
+-- Does the data contain the cases the schema allows?
+SELECT 'coverage' AS section, (SELECT count(*) FROM access_event WHERE source = 'wifi') AS wifi_events,
        (SELECT count(*) FROM access_event WHERE space_id IS NOT NULL)            AS room_door_events,
        (SELECT count(DISTINCT kind) FROM credit_transaction)                     AS credit_kinds_of_5,
        (SELECT count(DISTINCT kind) FROM payment)                                AS payment_kinds_of_3,
@@ -59,12 +56,12 @@ SELECT (SELECT count(*) FROM access_event WHERE source = 'wifi')                
        (SELECT count(*) FROM booking WHERE status = 'cancelled')                 AS cancelled_bookings,
        (SELECT count(*) FROM member WHERE company_id IS NULL)                    AS individual_members;
 
-\echo '=== booking length by room size: Q8 has something to find'
+-- Booking length by room size: Q8 has something to find.
 SELECT s.capacity, count(*) AS bookings, round(avg(extract(epoch FROM b.ends_at - b.starts_at)) / 60) AS avg_minutes
 FROM booking b JOIN space s USING (space_id)
 WHERE b.status = 'confirmed' AND s.space_type = 'meeting_room'
 GROUP BY 1 ORDER BY 1;
 
-\echo '=== bookings made away from the member home location: Q4 joins on the space, not the member'
+-- Bookings made away from the member's home location: Q4 joins on the space, not the member.
 SELECT round(100.0 * count(*) FILTER (WHERE m.home_location_id <> s.location_id) / count(*), 1) AS pct_away_from_home
 FROM booking b JOIN member m USING (member_id) JOIN space s USING (space_id);

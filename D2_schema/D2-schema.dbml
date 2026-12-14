@@ -3,7 +3,7 @@
 
 Project DeskNest {
   database_type: 'PostgreSQL'
-  Note: 'CS206 final project, Case 7. Team: Leo, Fay.'
+  Note: 'CS206 final project, Case 7. Team: Leo, Fay. D2-schema.sql is the source of truth. A diagram cannot show the three rules this schema leans on hardest: the EXCLUDE constraint that stops a space being double booked, the trigger that keeps company.credit_balance equal to the sum of credit_transaction.delta, and the three partial UNIQUE indexes that allow one debit, one refund and one card payment per booking. The deliberate denormalisation is written up in D2-normal-form.md.'
 }
 
 TableGroup places {

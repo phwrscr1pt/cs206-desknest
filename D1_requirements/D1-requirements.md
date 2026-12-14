@@ -36,12 +36,12 @@ which equipment each room has · companies, their plans and **every credit movem
 | Q8 | Average booking length by room size | period | capacity, bookings, average minutes | confirmed meeting-room bookings, grouped by capacity |
 
 ## 5. Non-functional needs (our estimates)
-| Need | Number | How we got it | What it drives |
+| Need | Number | How we chose it | What it drives |
 |---|---|---|---|
 | Size | 3 locations × (20 meeting rooms + 150 desks) = **510 spaces** · **4,000 members** in ~300 companies + ~1,000 individuals | assumed for a mid-size network | small reference tables |
-| Bookings (main event table) | **~1,500 / day** → ~550,000 / year | 60 rooms × ~5 bookings + ~1,200 desk bookings a day | index on (space, time) — D3 |
+| Bookings (main event table) | **~1,500 / day** → ~550,000 / year | 60 rooms × ~5 bookings + ~1,200 desk bookings a day. This is a busy-day ceiling, not a typical day: 1,200 desk bookings over 450 desks is 2.7 per desk, which at a 3 h stay fills 93% of a desk's 12 opening hours on a working day. D3 seeds about 40% instead, which gave 46,553 bookings over 91 days (512 / day). The ceiling is what the indexes and the storage estimate are sized for. | index on (space, time) — D3 |
 | Door and Wi-Fi events | **~12,000 / day** → ~4.4 M / year (largest table) | ~1,300 visits × ~9 events (doors and Wi-Fi reconnects) | the ADR (D5): Postgres or an analytics store |
-| Credit movements · payments | ~1,100 / day · ~450 / day | ~75% of bookings are company bookings; individuals pay by card | — |
+| Credit movements · payments | ~1,100 / day · ~400 / day | ~75% of bookings are company bookings, so ~25% are paid by card (~375 / day), plus the plan purchases and top-ups companies make | — |
 | Reads | ~7,500 searches / day; peak ~0.5 / s at 08:30–09:30 local; **designed for 10 / s** | ~5 searches per booking | Q1 must stay fast — D3 |
 | Writes | peak well under **10 / s** in total | bookings + door events at 09:00 | far below one Postgres server's "thousands of writes per second" (S10 lab sheet) |
 | Storage | about **0.6–1.1 GB / year** including indexes | ~5.5 M rows / year (bookings 0.55 M + door and Wi-Fi events 4.4 M + credit movements 0.4 M + payments 0.16 M) × ~100–200 bytes per row and its index entries | far below "hundreds of GB" (S10 lab sheet): Postgres alone is likely enough — D5 |
@@ -52,10 +52,10 @@ which equipment each room has · companies, their plans and **every credit movem
 ## 6. What must never happen
 | Rule | Enforced by |
 |---|---|
-| **A space is double-booked** (two confirmed bookings of one space overlap) | `EXCLUDE` constraint on (space, time range) |
-| **A company's credits go negative** | `CHECK (credit_balance >= 0)`; the balance is updated in the same transaction as each credit movement |
+| **A space is double-booked** (two confirmed bookings of one space overlap) | `EXCLUDE` constraint on (space, time range), which holds for two requests arriving at the same moment |
+| **A company's credits go negative** | `CHECK (credit_balance >= 0)`; a trigger moves the balance in the same statement as each credit movement, so a second deduction arriving at the same moment waits on the company row |
 | A credit movement is edited or deleted | append-only ledger (a trigger rejects UPDATE and DELETE) |
-| A booking is charged twice | one debit and one card payment per booking (partial UNIQUE) |
+| A booking is charged twice | one debit, one refund and one card payment per booking (three partial UNIQUE indexes) |
 | A booking ends before it starts, or lasts more than 12 hours | `CHECK` |
 
 ## 7. Assumptions (to confirm at Checkpoint 1)

@@ -1,6 +1,7 @@
 -- DeskNest — D3 seed.  Runs on a database that already has D2_schema/D2-schema.sql:
 --   psql -v ON_ERROR_STOP=1 --single-transaction -f D2_schema/D2-schema.sql -f D3_data_queries/seed.sql
---   smaller:  add  -v days=7   (a smoke run; everything below scales with it)
+-- Plain SQL, no psql backslash commands, so it also runs pasted into DBeaver. The window is written
+-- out as dates rather than parameters: one run, one window, nothing to pass in.
 --
 -- Four decisions this file makes, in one place, because everything else follows from them:
 --  1. Window    Mon 2026-09-21 .. Sun 2026-12-20 = 91 days = 13 whole ISO weeks, so every week
@@ -19,15 +20,6 @@
 --               0, 1 or 2, which silently skewed three of the draws in the first version of this file.
 --               booking.created_at, credit_transaction.created_at and payment.paid_at all default
 --               to now() in the schema, so every INSERT below sets them explicitly.
-
-\if :{?days}
-\else
-  \set days 91
-\endif
-\set win_start '2026-09-21'
-\set asof      '2026-12-15'
-
-\echo '--- seeding' :days 'days from' :win_start
 
 CREATE FUNCTION seed_u(k text) RETURNS double precision
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
@@ -51,7 +43,7 @@ INSERT INTO exchange_rate (currency_code, rate_date, usd_per_unit)
 SELECT v.c, d::date,
        round((v.base * (1 + 0.04 * sin(extract(epoch FROM d) / 86400.0 / 23.0)))::numeric, 8)
 FROM (VALUES ('THB', 0.0286), ('SGD', 0.7400), ('EUR', 1.0800)) AS v (c, base)
-CROSS JOIN generate_series(date :'win_start' - 60, date :'win_start' + (:days - 1), interval '1 day') AS d
+CROSS JOIN generate_series(date '2026-09-21' - 60, date '2026-09-21' + 90, interval '1 day') AS d
 WHERE extract(isodow FROM d) < 6;
 
 INSERT INTO amenity (name) VALUES
@@ -106,7 +98,7 @@ FROM space s JOIN amenity a ON
 -- 300 companies, 1,000 individual members, 3,000 company members (10 each): D1 §5.
 INSERT INTO company (name, created_at)
 SELECT 'Company ' || lpad(c::text, 3, '0'),
-       (date :'win_start' - 400 + floor(seed_u('cstart:' || c) * 380)::int)::timestamptz
+       (date '2026-09-21' - 400 + floor(seed_u('cstart:' || c) * 380)::int)::timestamptz
 FROM generate_series(1, 300) AS c;
 
 INSERT INTO member (company_id, email, full_name, home_location_id, joined_at)
@@ -114,7 +106,7 @@ SELECT CASE WHEN m <= 3000 THEN (m - 1) / 10 + 1 END,
        'member' || m || '@example.com',
        'Member ' || m,
        1 + floor(seed_u('home:' || m) * 3)::int % 3,
-       (date :'win_start' - 365 + floor(seed_u('joined:' || m) * 330)::int)::timestamptz
+       (date '2026-09-21' - 365 + floor(seed_u('joined:' || m) * 330)::int)::timestamptz
 FROM generate_series(1, 4000) AS m;
 
 -- One running plan per company, sized from headcount. Q2 reads the ledger, not this table, but the
@@ -122,12 +114,12 @@ FROM generate_series(1, 4000) AS m;
 INSERT INTO team_plan (company_id, monthly_credits, starts_on, ends_on)
 SELECT c.company_id,
        greatest(100, round(10 * (60 + seed_u('plan:' || c.company_id) * 60))::int),
-       (date :'win_start' - 300 + floor(seed_u('planstart:' || c.company_id) * 250)::int)::date,
+       (date '2026-09-21' - 300 + floor(seed_u('planstart:' || c.company_id) * 250)::int)::date,
        CASE WHEN seed_u('planend:' || c.company_id) < 0.1
-            THEN (date :'win_start' + :days + 30)::date END
+            THEN (date '2026-09-21' + 121)::date END
 FROM company c;
 
-\echo '--- reference data in'
+-- what went in:
 SELECT (SELECT count(*) FROM location) AS locations, (SELECT count(*) FROM space) AS spaces,
        (SELECT count(*) FROM space WHERE NOT is_active) AS inactive_spaces,
        (SELECT count(*) FROM member) AS members, (SELECT count(*) FROM company) AS companies,
@@ -161,10 +153,10 @@ CREATE TEMP TABLE mpool_n AS SELECT home_location_id, count(*)::int AS n FROM mp
 INSERT INTO booking (space_id, member_id, starts_at, ends_at, status, created_at)
 WITH sd AS (
   SELECT s.space_id, s.space_type, s.capacity, s.location_id, l.timezone, l.opens_at,
-         (date :'win_start' + g)::date AS lday,
+         (date '2026-09-21' + g)::date AS lday,
          seed_u('desir:' || s.space_id) AS desir
   FROM space s JOIN location l USING (location_id)
-  CROSS JOIN generate_series(0, :days - 1) AS g
+  CROSS JOIN generate_series(0, 90) AS g
   WHERE s.is_active
 ), blocks AS (
   SELECT sd.*, b.len, b.ord,
@@ -187,7 +179,6 @@ WITH sd AS (
   ) hw
 ), kept AS (
   SELECT bl.*,
-         (extract(hour FROM bl.opens_at)::int + bl.off_h) AS start_hour,
          ((bl.lday + bl.opens_at) +  bl.off_h            * interval '1 hour') AT TIME ZONE bl.timezone AS starts_at,
          ((bl.lday + bl.opens_at) + (bl.off_h + bl.len)  * interval '1 hour') AT TIME ZONE bl.timezone AS ends_at
   FROM weighted bl
@@ -221,7 +212,7 @@ JOIN mpool_n mn ON mn.home_location_id = pl.pick_loc
 JOIN mpool    mp ON mp.home_location_id = pl.pick_loc
                 AND mp.i = floor(seed_u('mem:' || ld.space_id || ':' || ld.starts_at) * mn.n)::int;
 
-\echo '--- bookings in'
+-- what went in:
 SELECT count(*) AS bookings,
        count(*) FILTER (WHERE status = 'cancelled') AS cancelled,
        round(100.0 * count(*) FILTER (WHERE status = 'cancelled') / count(*), 1) AS cancelled_pct,
@@ -243,9 +234,9 @@ GROUP BY m.company_id;
 INSERT INTO credit_transaction (company_id, kind, delta, created_at)
 SELECT cs.company_id, 'plan_grant',
        ceil(cs.debit_total * (1.00 + seed_u('fund:' || cs.company_id) * 0.60) / gm.n)::int,
-       (date :'win_start' - 1 + (k - 1) * 30)::timestamptz + interval '9 hours'
+       (date '2026-09-21' - 1 + (k - 1) * 30)::timestamptz + interval '9 hours'
 FROM cspend cs
-CROSS JOIN LATERAL (SELECT greatest(1, least(3, ceil(:days / 30.0)::int)) AS n) gm
+CROSS JOIN LATERAL (SELECT 3 AS n) gm                      -- three monthly grants over the 91 days
 CROSS JOIN generate_series(1, gm.n) AS k
 WHERE cs.debit_total > 0;
 
@@ -265,7 +256,7 @@ WHERE ct.kind = 'booking' AND b.status = 'cancelled';
 -- a fifth of companies top up mid-window, and a few rows are corrected the only way the ledger allows
 INSERT INTO credit_transaction (company_id, kind, delta, created_at)
 SELECT c.company_id, 'top_up', 100 * (1 + floor(seed_u('tuamt:' || c.company_id) * 8)::int),
-       (date :'win_start' + (:days / 2))::timestamptz + interval '11 hours'
+       (date '2026-09-21' + 45)::timestamptz + interval '11 hours'
 FROM company c WHERE seed_u('tu:' || c.company_id) < 0.20;
 
 INSERT INTO credit_transaction (company_id, kind, delta, created_at)
@@ -273,7 +264,7 @@ SELECT c.company_id, 'adjustment',
        CASE WHEN c.credit_balance > 500 AND seed_u('adjs:' || c.company_id) < 0.5
             THEN -(50 + floor(seed_u('adja:' || c.company_id) * 100)::int)
             ELSE   50 + floor(seed_u('adja:' || c.company_id) * 150)::int END,
-       (date :'win_start' + (:days - 1))::timestamptz + interval '15 hours'
+       (date '2026-09-21' + 90)::timestamptz + interval '15 hours'
 FROM company c WHERE seed_u('adj:' || c.company_id) < 0.05;
 
 -- ===================================================================== money
@@ -322,7 +313,7 @@ WHERE b.status = 'confirmed' AND seed_u('show:' || b.space_id || ':' || b.starts
 
 DROP FUNCTION seed_u(text);
 
-\echo '--- seeded'
+-- what went in:
 SELECT (SELECT count(*) FROM booking) AS bookings, (SELECT count(*) FROM access_event) AS access_events,
        (SELECT count(*) FROM credit_transaction) AS credit_txs, (SELECT count(*) FROM payment) AS payments,
        (SELECT count(*) FROM team_plan) AS team_plans;
