@@ -1,5 +1,5 @@
 """Compare D2-schema.dbml with a database built from D2-schema.sql: tables, columns with types, FK columns.
-Usage: python3 -I work/dbml-vs-schema.py D2-schema.dbml <container>   (the container holds the schema in db postgres)"""
+Usage: python3 -I work/dbml-vs-schema.py D2_schema/D2-schema.dbml <container>   (the container holds the schema in db postgres)"""
 import re, subprocess, sys
 dbml = open(sys.argv[1]).read(); box = sys.argv[2]
 tables, refs = {}, set()

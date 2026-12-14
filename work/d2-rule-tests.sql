@@ -1,5 +1,5 @@
 -- DeskNest — D2 rule tests. Run after D2-schema.sql on an empty database:
---   psql -v ON_ERROR_STOP=1 -f D2-schema.sql -f work/d2-rule-tests.sql
+--   psql -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f work/d2-rule-tests.sql
 -- Every test prints PASS, or stops the run with an error. A test that expects a rejection
 -- catches exactly that error class; any other outcome (accepted, or a different error) fails.
 -- Bookings get fixed ids (1, 2, 3): a rejected INSERT still uses up a sequence value.

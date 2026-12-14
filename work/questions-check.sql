@@ -1,7 +1,7 @@
 -- DeskNest — does the D2 schema answer all 8 questions of D1?  (a schema check, NOT D3)
 -- A small, deterministic dataset (3 locations, 2 weeks), then one sketch query per question.
 -- D3 will replace the data with a generator of >= 1,000 bookings and check every result by a second query.
---   psql -v ON_ERROR_STOP=1 -f D2-schema.sql -f work/questions-check.sql
+--   psql -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f work/questions-check.sql
 
 INSERT INTO currency VALUES ('THB', 'Thai baht'), ('SGD', 'Singapore dollar'), ('EUR', 'Euro'), ('USD', 'US dollar');
 INSERT INTO location (name, city, country_code, currency_code, timezone, opens_at, closes_at) VALUES
