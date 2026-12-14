@@ -1,0 +1,43 @@
+-- a: no member set (forgot to log in): fail closed
+ visible_bookings 
+------------------
+                0
+(1 row)
+
+-- b: logged in as member 1
+BEGIN
+ set_config 
+------------
+ 1
+(1 row)
+
+ booking_id | space_name | location_name |    starts_local     
+------------+------------+---------------+---------------------
+       9001 | Room 4     | BKK Sukhumvit | 2026-12-20 10:00:00
+(1 row)
+
+ visible_bookings | members_seen 
+------------------+--------------
+               37 |            1
+(1 row)
+
+ cancelled_someone_elses 
+-------------------------
+ f
+(1 row)
+
+UPDATE 0
+COMMIT
+-- c: the limit: the app role can still claim to be member 2
+BEGIN
+ set_config 
+------------
+ 2
+(1 row)
+
+ booking_id 
+------------
+       9002
+(1 row)
+
+ROLLBACK

@@ -1,0 +1,37 @@
+ setval 
+--------
+    100
+(1 row)
+
+--- the critical rules
+NOTICE:  PASS 1: 10:30-11:30 over 10:00-11:00, same room -> rejected
+PASS 2: 11:00-12:00 right after 10:00-11:00 -> accepted (the end is excluded)
+PASS 3: the same slot again after booking 1 was cancelled -> accepted
+NOTICE:  PASS 4: re-confirming cancelled booking 1 over booking 3 -> rejected
+NOTICE:  PASS 5: a debit of 20 with 15 credits -> rejected, the ledger row rolled back with it
+NOTICE:  PASS 5b: balance still 15 and no debit row for booking 3
+--- shapes of rows
+NOTICE:  PASS 6: a booking that ends before it starts -> rejected
+NOTICE:  PASS 7: a 13-hour booking -> rejected
+NOTICE:  PASS 8: status no_show (derived, not stored) -> rejected
+NOTICE:  PASS 9: a desk with capacity 4 -> rejected
+NOTICE:  PASS 10: a location in an unknown currency XXX -> rejected
+--- doors and Wi-Fi
+NOTICE:  PASS 11: Room A (Bangkok) logged at Singapore -> rejected
+PASS 12: Room A at Bangkok, and Wi-Fi at Singapore with no room -> accepted
+--- credits ledger
+PASS 13: a debit of 10 for booking 2 -> accepted
+NOTICE:  PASS 14: a second debit for booking 2 -> rejected
+NOTICE:  PASS 15: a booking "debit" of +10 -> rejected
+--- money
+NOTICE:  PASS 16: a top-up of -5 -> rejected
+PASS 17: a card payment for booking 3 -> accepted
+NOTICE:  PASS 18: a booking payment that also names a location -> rejected
+NOTICE:  PASS 19: a second card payment for booking 3 -> rejected
+NOTICE:  PASS 20: a top-up with no location -> rejected
+--- the trigger
+NOTICE:  PASS 21: balance 5 = SUM(ledger)
+NOTICE:  PASS 22: editing a ledger row -> rejected (append-only)
+NOTICE:  PASS 23: deleting a ledger row -> rejected (append-only)
+--- all tests ran
+exit=0

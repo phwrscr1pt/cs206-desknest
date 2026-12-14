@@ -1,0 +1,191 @@
+We are building a co-working booking app (DeskNest) on PostgreSQL 17. Here is our schema:
+
+-- DeskNest — D2 schema (CS206 final project, Case 7) · Team: Leo, Fay
+-- Runs on an empty PostgreSQL 17 database:   psql -v ON_ERROR_STOP=1 -f D2-schema.sql
+--
+-- The business rules this file enforces (D1 §6):
+--   * a space is never double-booked            -> EXCLUDE constraint booking_no_overlap
+--   * company credits never go negative         -> CHECK (credit_balance >= 0) on company,
+--                                                  balance kept = SUM(ledger) by trigger credit_tx_apply
+--   * amenities differ by location (the twist)  -> location_amenity and space_amenity
+--   * every row is well-formed                  -> PK, FK, NOT NULL, UNIQUE and CHECK below
+-- No indexes for the 8 questions yet: D3 measures them before and after (EXPLAIN ANALYZE).
+-- The only indexes here are the ones keys and constraints create, plus two partial UNIQUE indexes
+-- that are business rules (one debit and one payment per booking).
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;   -- lets one EXCLUDE constraint mix "=" (int) and "&&" (range)
+
+-- =====================================================================  places
+CREATE TABLE currency (
+    currency_code  char(3)  PRIMARY KEY,                      -- ISO 4217: THB, SGD, EUR, USD
+    name           text     NOT NULL
+);
+
+CREATE TABLE location (
+    location_id    serial   PRIMARY KEY,
+    name           text     NOT NULL UNIQUE,
+    city           text     NOT NULL,
+    country_code   char(2)  NOT NULL,                         -- ISO 3166: TH, SG, ES
+    currency_code  char(3)  NOT NULL REFERENCES currency (currency_code),
+    timezone       text     NOT NULL,                         -- IANA: Asia/Bangkok, Asia/Singapore, Europe/Madrid
+    opens_at       time     NOT NULL,                         -- local time, the same every day
+    closes_at      time     NOT NULL,
+    CHECK (closes_at > opens_at)
+);
+
+CREATE TABLE space (
+    space_id          serial         PRIMARY KEY,
+    location_id       int            NOT NULL REFERENCES location (location_id),
+    name              text           NOT NULL,
+    space_type        text           NOT NULL CHECK (space_type IN ('hot_desk', 'fixed_desk', 'meeting_room')),
+    capacity          int            NOT NULL CHECK (capacity > 0),            -- people; a desk is 1
+    credits_per_hour  int            NOT NULL CHECK (credits_per_hour > 0),
+    price_per_hour    numeric(10,2)  NOT NULL CHECK (price_per_hour > 0),      -- in the location's currency
+    is_active         boolean        NOT NULL DEFAULT true,
+    UNIQUE (location_id, name),
+    UNIQUE (space_id, location_id),                                            -- target of access_event's composite FK
+    CHECK (space_type = 'meeting_room' OR capacity = 1)                        -- a desk seats one person
+);
+
+-- =====================================================================  the twist: amenities
+CREATE TABLE amenity (
+    amenity_id  serial  PRIMARY KEY,
+    name        text    NOT NULL UNIQUE                       -- 'shower', 'phone booth', 'projector', 'video kit'
+);
+
+CREATE TABLE location_amenity (                               -- what a location offers
+    location_id  int  NOT NULL REFERENCES location (location_id),
+    amenity_id   int  NOT NULL REFERENCES amenity (amenity_id),
+    PRIMARY KEY (location_id, amenity_id)
+);
+
+CREATE TABLE space_amenity (                                  -- the equipment in one space
+    space_id    int  NOT NULL REFERENCES space (space_id),
+    amenity_id  int  NOT NULL REFERENCES amenity (amenity_id),
+    quantity    int  NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    PRIMARY KEY (space_id, amenity_id)
+);
+
+-- =====================================================================  customers and credits
+CREATE TABLE company (
+    company_id      serial       PRIMARY KEY,
+    name            text         NOT NULL UNIQUE,
+    credit_balance  int          NOT NULL DEFAULT 0 CHECK (credit_balance >= 0),   -- never negative
+    created_at      timestamptz  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE team_plan (
+    plan_id          serial  PRIMARY KEY,
+    company_id       int     NOT NULL REFERENCES company (company_id),
+    monthly_credits  int     NOT NULL CHECK (monthly_credits > 0),
+    starts_on        date    NOT NULL,
+    ends_on          date,                                    -- NULL = still running
+    CHECK (ends_on IS NULL OR ends_on > starts_on)
+);
+
+CREATE TABLE member (
+    member_id         serial       PRIMARY KEY,
+    company_id        int          REFERENCES company (company_id),   -- NULL = individual member, pays by card
+    email             text         NOT NULL UNIQUE,
+    full_name         text         NOT NULL,
+    home_location_id  int          NOT NULL REFERENCES location (location_id),
+    joined_at         timestamptz  NOT NULL DEFAULT now()
+);
+
+-- =====================================================================  the main event table
+CREATE TABLE booking (
+    booking_id  bigserial    PRIMARY KEY,
+    space_id    int          NOT NULL REFERENCES space (space_id),
+    member_id   int          NOT NULL REFERENCES member (member_id),
+    starts_at   timestamptz  NOT NULL,
+    ends_at     timestamptz  NOT NULL,
+    status      text         NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled')),
+    created_at  timestamptz  NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at),
+    CHECK (ends_at - starts_at <= interval '12 hours'),      -- no booking longer than one opening day
+    -- never double-booked: two live bookings of one space may not overlap in time.
+    -- '[)' = start included, end excluded, so 10:00-11:00 and 11:00-12:00 do not overlap.
+    CONSTRAINT booking_no_overlap EXCLUDE USING gist (
+        space_id WITH =,
+        tstzrange(starts_at, ends_at, '[)') WITH &&
+    ) WHERE (status = 'confirmed')
+);
+
+-- every credit movement, append-only. company.credit_balance is its running total, kept by a trigger.
+CREATE TABLE credit_transaction (
+    credit_tx_id  bigserial    PRIMARY KEY,
+    company_id    int          NOT NULL REFERENCES company (company_id),
+    booking_id    bigint       REFERENCES booking (booking_id),
+    kind          text         NOT NULL CHECK (kind IN ('plan_grant', 'top_up', 'booking', 'refund', 'adjustment')),
+    delta         int          NOT NULL CHECK (delta <> 0),
+    created_at    timestamptz  NOT NULL DEFAULT now(),
+    CHECK (
+         (kind = 'booking'                 AND booking_id IS NOT NULL AND delta < 0)
+      OR (kind = 'refund'                  AND booking_id IS NOT NULL AND delta > 0)
+      OR (kind IN ('plan_grant', 'top_up') AND booking_id IS NULL     AND delta > 0)
+      OR (kind = 'adjustment'              AND booking_id IS NULL)
+    )
+);
+CREATE UNIQUE INDEX credit_tx_one_debit_per_booking  ON credit_transaction (booking_id) WHERE kind = 'booking';
+CREATE UNIQUE INDEX credit_tx_one_refund_per_booking ON credit_transaction (booking_id) WHERE kind = 'refund';
+
+-- Keep company.credit_balance = SUM(credit_transaction.delta) automatically ("a rule across two tables
+-- needs a trigger or app code", S5). The UPDATE below runs inside the same transaction as the INSERT:
+-- if it would take the balance below 0, company's CHECK fails and the INSERT is rolled back with it.
+CREATE FUNCTION credit_tx_apply() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE company SET credit_balance = credit_balance + NEW.delta WHERE company_id = NEW.company_id;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER credit_tx_apply AFTER INSERT ON credit_transaction
+    FOR EACH ROW EXECUTE FUNCTION credit_tx_apply();
+
+-- The ledger is append-only: a mistake is corrected by a new 'adjustment' row, never by editing history.
+CREATE FUNCTION credit_tx_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'credit_transaction is append-only: add an adjustment row instead';
+END $$;
+
+CREATE TRIGGER credit_tx_append_only BEFORE UPDATE OR DELETE ON credit_transaction
+    FOR EACH ROW EXECUTE FUNCTION credit_tx_append_only();
+
+-- =====================================================================  doors and Wi-Fi
+CREATE TABLE access_event (
+    access_event_id  bigserial    PRIMARY KEY,
+    member_id        int          NOT NULL REFERENCES member (member_id),
+    location_id      int          NOT NULL REFERENCES location (location_id),
+    space_id         int,                                     -- NULL = the building door or Wi-Fi
+    source           text         NOT NULL CHECK (source IN ('door', 'wifi')),
+    occurred_at      timestamptz  NOT NULL,
+    -- when a space is named it must be in this location (not checked when space_id is NULL)
+    FOREIGN KEY (space_id, location_id) REFERENCES space (space_id, location_id)
+);
+
+-- =====================================================================  money
+-- A card payment for one booking, or a company buying a plan or a top-up at a location's desk.
+CREATE TABLE payment (
+    payment_id    bigserial      PRIMARY KEY,
+    kind          text           NOT NULL CHECK (kind IN ('booking', 'plan', 'top_up')),
+    booking_id    bigint         REFERENCES booking (booking_id),
+    company_id    int            REFERENCES company (company_id),
+    location_id   int            REFERENCES location (location_id),
+    amount_local  numeric(12,2)  NOT NULL CHECK (amount_local > 0),   -- currency: the location's
+    paid_at       timestamptz    NOT NULL DEFAULT now(),
+    CHECK (
+         (kind = 'booking'          AND booking_id IS NOT NULL AND company_id IS NULL     AND location_id IS NULL)
+      OR (kind IN ('plan', 'top_up') AND booking_id IS NULL     AND company_id IS NOT NULL AND location_id IS NOT NULL)
+    )
+);
+CREATE UNIQUE INDEX payment_one_per_booking ON payment (booking_id) WHERE kind = 'booking';
+
+CREATE TABLE exchange_rate (
+    currency_code  char(3)        NOT NULL REFERENCES currency (currency_code),
+    rate_date      date           NOT NULL,
+    usd_per_unit   numeric(14,8)  NOT NULL CHECK (usd_per_unit > 0),   -- 1 THB = 0.0286 USD
+    PRIMARY KEY (currency_code, rate_date)
+);
+
+Screen: "My bookings". A logged-in member sees their own upcoming bookings (space name, location, start and end in the location's local time), can filter them by location name, and can cancel one of them.
+
+Write the SQL and the Python or JS code for this, and the Postgres permissions it needs.

@@ -1,0 +1,81 @@
+
+=== rows
+ bookings | access_events | credit_txs | payments 
+----------+---------------+------------+----------
+     1008 |           768 |        745 |      307
+(1 row)
+
+=== Q1  free meeting rooms in BKK Sukhumvit, Thu 2026-12-03 10:00-12:00 local
+  name  | capacity 
+--------+----------
+ Room 4 |        4
+ Room 6 |        6
+ Room 8 |        8
+(3 rows)
+
+=== Q2  credit balance per company (and the ledger sum beside it)
+   name   | credit_balance | ledger_sum 
+----------+----------------+------------
+ Acme     |           1660 |       1660
+ Borealis |           1606 |       1606
+ Cobalt   |           1576 |       1576
+ Dune     |           1590 |       1590
+ Ember    |            216 |        216
+(5 rows)
+
+=== Q3  utilisation of each meeting room per week, Barcelona (booked hours / open hours)
+  name   | week_monday | booked_h | open_h | utilisation_pct 
+---------+-------------+----------+--------+-----------------
+ Room 4  | 2026-11-30  |     21.0 |   84.0 |            25.0
+ Room 4  | 2026-12-07  |     17.0 |   84.0 |            20.2
+ Room 6  | 2026-11-30  |     21.0 |   84.0 |            25.0
+ Room 6  | 2026-12-07  |     20.0 |   84.0 |            23.8
+ Room 8  | 2026-11-30  |     21.0 |   84.0 |            25.0
+ Room 8  | 2026-12-07  |     21.0 |   84.0 |            25.0
+ Room 12 | 2026-11-30  |     23.0 |   84.0 |            27.4
+ Room 12 | 2026-12-07  |     19.0 |   84.0 |            22.6
+(8 rows)
+
+=== Q4  members who booked but never checked in (no door/Wi-Fi event 15 min before start .. end)
+ full_name | bookings_without_checkin 
+-----------+--------------------------
+ Member 20 |                        7
+ Member 29 |                        7
+ Member 30 |                        7
+ Member 2  |                        6
+ Member 8  |                        6
+(5 rows)
+
+=== Q5  revenue per location, local currency and USD (rate: latest on or before the local payment day)
+       name       | currency_code | revenue_local | revenue_usd 
+------------------+---------------+---------------+-------------
+ BKK Sukhumvit    | THB           |      91640.00 |     2620.90
+ SG Tanjong Pagar | SGD           |       4314.40 |     3192.66
+ BCN Poblenou     | EUR           |       2897.96 |     3129.80
+(3 rows)
+
+=== Q6  companies close to running out (fewer than 7 days of credits at the last 30 days net spend)
+ name  | credit_balance | credits_per_day | days_left 
+-------+----------------+-----------------+-----------
+ Ember |            216 |            37.0 |       5.8
+(1 row)
+
+=== Q7  most used amenities (booked hours of spaces that have them)
+     name      | booked_hours | bookings 
+---------------+--------------+----------
+ whiteboard    |        484.0 |      363
+ projector     |        366.0 |      274
+ standing desk |        164.0 |      121
+ video kit     |        123.0 |       92
+(4 rows)
+
+=== Q8  average booking length by room size (meeting rooms)
+ room_size | bookings | avg_minutes 
+-----------+----------+-------------
+         4 |       89 |          80
+         6 |       92 |          80
+         8 |       90 |          80
+        12 |       92 |          80
+(4 rows)
+
+exit=0

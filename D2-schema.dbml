@@ -1,0 +1,193 @@
+// DeskNest — D2 schema diagram. Paste into dbdiagram.io, then Export > PNG as D2-schema.png.
+// D2-schema.sql is the source of truth; this file mirrors it table by table (checked by a script).
+
+Project DeskNest {
+  database_type: 'PostgreSQL'
+  Note: 'CS206 final project, Case 7. Team: Leo, Fay.'
+}
+
+TableGroup places {
+  currency
+  location
+  space
+}
+
+TableGroup amenities_twist {
+  amenity
+  location_amenity
+  space_amenity
+}
+
+TableGroup customers_and_credits {
+  company
+  team_plan
+  member
+  credit_transaction
+}
+
+TableGroup events_and_money {
+  booking
+  access_event
+  payment
+  exchange_rate
+}
+
+Table currency {
+  currency_code char(3) [pk, note: 'ISO 4217: THB, SGD, EUR, USD']
+  name          text    [not null]
+}
+
+Table location {
+  location_id   serial  [pk]
+  name          text    [not null, unique]
+  city          text    [not null]
+  country_code  char(2) [not null]
+  currency_code char(3) [not null]
+  timezone      text    [not null, note: 'IANA: Asia/Bangkok, Asia/Singapore, Europe/Madrid']
+  opens_at      time    [not null, note: 'local time']
+  closes_at     time    [not null, note: 'CHECK closes_at > opens_at']
+}
+
+Table space {
+  space_id         serial        [pk]
+  location_id      int           [not null]
+  name             text          [not null]
+  space_type       text          [not null, note: 'CHECK: hot_desk | fixed_desk | meeting_room']
+  capacity         int           [not null, note: 'CHECK > 0; a desk is 1']
+  credits_per_hour int           [not null, note: 'CHECK > 0']
+  price_per_hour   numeric(10,2) [not null, note: 'CHECK > 0; location currency']
+  is_active        boolean       [not null, default: true]
+
+  indexes {
+    (location_id, name) [unique]
+    (space_id, location_id) [unique, note: 'target of the access_event composite FK']
+  }
+  Note: 'CHECK: space_type = meeting_room OR capacity = 1'
+}
+
+Table amenity {
+  amenity_id serial [pk]
+  name       text   [not null, unique]
+}
+
+Table location_amenity {
+  location_id int [not null]
+  amenity_id  int [not null]
+
+  indexes {
+    (location_id, amenity_id) [pk]
+  }
+  Note: 'The twist: what each location offers'
+}
+
+Table space_amenity {
+  space_id   int [not null]
+  amenity_id int [not null]
+  quantity   int [not null, default: 1, note: 'CHECK > 0']
+
+  indexes {
+    (space_id, amenity_id) [pk]
+  }
+  Note: 'The twist: the equipment in each space'
+}
+
+Table company {
+  company_id     serial      [pk]
+  name           text        [not null, unique]
+  credit_balance int         [not null, default: 0, note: 'CHECK >= 0: credits never negative. Running total of credit_transaction (deliberate denormalisation)']
+  created_at     timestamptz [not null, default: `now()`]
+}
+
+Table team_plan {
+  plan_id         serial [pk]
+  company_id      int    [not null]
+  monthly_credits int    [not null, note: 'CHECK > 0']
+  starts_on       date   [not null]
+  ends_on         date   [note: 'NULL = running; CHECK ends_on > starts_on']
+}
+
+Table member {
+  member_id        serial      [pk]
+  company_id       int         [note: 'NULL = individual member, pays by card']
+  email            text        [not null, unique]
+  full_name        text        [not null]
+  home_location_id int         [not null]
+  joined_at        timestamptz [not null, default: `now()`]
+}
+
+Table booking {
+  booking_id bigserial   [pk]
+  space_id   int         [not null]
+  member_id  int         [not null]
+  starts_at  timestamptz [not null]
+  ends_at    timestamptz [not null, note: 'CHECK ends_at > starts_at, at most 12 hours']
+  status     text        [not null, default: 'confirmed', note: 'CHECK: confirmed | cancelled']
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: '''Main event table. Never double-booked:
+EXCLUDE USING gist (space_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE status = 'confirmed'
+(needs the btree_gist extension)'''
+}
+
+Table credit_transaction {
+  credit_tx_id bigserial   [pk]
+  company_id   int         [not null]
+  booking_id   bigint      [note: 'set for kind booking and refund only']
+  kind         text        [not null, note: 'CHECK: plan_grant | top_up | booking | refund | adjustment']
+  delta        int         [not null, note: 'CHECK <> 0; booking < 0; refund, plan_grant, top_up > 0']
+  created_at   timestamptz [not null, default: `now()`]
+
+  Note: 'Partial UNIQUE: one debit and one refund per booking'
+}
+
+Table access_event {
+  access_event_id bigserial   [pk]
+  member_id       int         [not null]
+  location_id     int         [not null]
+  space_id        int         [note: 'NULL = building door or Wi-Fi']
+  source          text        [not null, note: 'CHECK: door | wifi']
+  occurred_at     timestamptz [not null]
+}
+
+Table payment {
+  payment_id   bigserial     [pk]
+  kind         text          [not null, note: 'CHECK: booking | plan | top_up']
+  booking_id   bigint        [note: 'kind booking only']
+  company_id   int           [note: 'kind plan and top_up only']
+  location_id  int           [note: 'kind plan and top_up only: where it was sold']
+  amount_local numeric(12,2) [not null, note: 'CHECK > 0; the location currency']
+  paid_at      timestamptz   [not null, default: `now()`]
+
+  Note: 'Partial UNIQUE: one card payment per booking'
+}
+
+Table exchange_rate {
+  currency_code char(3)       [not null]
+  rate_date     date          [not null]
+  usd_per_unit  numeric(14,8) [not null, note: 'CHECK > 0']
+
+  indexes {
+    (currency_code, rate_date) [pk]
+  }
+}
+
+Ref: location.currency_code > currency.currency_code
+Ref: space.location_id > location.location_id
+Ref: location_amenity.location_id > location.location_id
+Ref: location_amenity.amenity_id > amenity.amenity_id
+Ref: space_amenity.space_id > space.space_id
+Ref: space_amenity.amenity_id > amenity.amenity_id
+Ref: team_plan.company_id > company.company_id
+Ref: member.company_id > company.company_id
+Ref: member.home_location_id > location.location_id
+Ref: booking.space_id > space.space_id
+Ref: booking.member_id > member.member_id
+Ref: credit_transaction.company_id > company.company_id
+Ref: credit_transaction.booking_id > booking.booking_id
+Ref: access_event.member_id > member.member_id
+Ref: access_event.location_id > location.location_id
+Ref: access_event.(space_id, location_id) > space.(space_id, location_id)
+Ref: payment.booking_id > booking.booking_id
+Ref: payment.company_id > company.company_id
+Ref: payment.location_id > location.location_id
+Ref: exchange_rate.currency_code > currency.currency_code

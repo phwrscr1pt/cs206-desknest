@@ -1,0 +1,1 @@
+14 tables, 69 columns with types, 20 distinct FK columns: DBML matches the database

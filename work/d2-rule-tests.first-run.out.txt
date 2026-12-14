@@ -1,0 +1,16 @@
+# The first run of d2-rule-tests.sql on 2026-12-14 (~09:04), copied from the Claude Code session transcript.
+# It stopped at test 8 although the schema was right: the INSERT rejected in test 1 had already used booking id 2,
+# so "booking 2" in the test file named the wrong row. Fixed by giving the test bookings fixed ids.
+--- the critical rules
+NOTICE:  PASS 1: 10:30-11:30 over 10:00-11:00, same room -> rejected
+PASS 2: 11:00-12:00 right after 10:00-11:00 -> accepted (the end is excluded)
+PASS 3: the same slot again after booking 1 was cancelled -> accepted
+NOTICE:  PASS 4: re-confirming cancelled booking 1 over booking 3 -> rejected
+NOTICE:  PASS 5: a debit of 20 with 15 credits -> rejected, the ledger row rolled back with it
+NOTICE:  PASS 5b: balance still 15 and no debit row for booking 3
+--- shapes of rows
+NOTICE:  PASS 6: a booking that ends before it starts -> rejected
+NOTICE:  PASS 7: a 13-hour booking -> rejected
+ERROR:  FAIL 8
+CONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE
+exit=3
