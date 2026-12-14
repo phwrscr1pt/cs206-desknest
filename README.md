@@ -12,10 +12,10 @@ room has different equipment.
 |---|---|---|
 | D1 Requirements | `D1_requirements/` | written for Checkpoint 1 (Mon 14 Dec); 5 assumptions to confirm with the lecturer |
 | D2 Schema | `D2_schema/` | written; **the PNG is still the first draft's picture**: paste the DBML into dbdiagram.io and export again |
-| D3 Data and queries | `D3_data_queries/` | not started |
+| D3 Data and queries | `D3_data_queries/` | `seed.sql` (46,553 bookings over 91 days), `checks.sql` and its recorded run, `indexes.sql`, `explain.sql` with its plans and `D3-performance.md`. `queries.sql`, the eight questions, is the piece still missing |
 | D4 Critical write | `D4_critical_write/` | not started |
 | D5 ADR | `D5_adr/` | not started (draft for Checkpoint 2, Tue 15 Dec) |
-| D6 AI log | `D6_ai_log/` | 4 entries (the brief asks for at least 5) |
+| D6 AI log | `D6_ai_log/` | 5 entries, which is what the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
 | D7 Slides | `D7_slides/` | not started |
 
 Everything is due **Thu 17 Dec, 17:00**; the defence is Fri 18 Dec.

@@ -32,9 +32,11 @@ purpose for two reasons:
 
 **How it stays correct:** a trigger (`credit_tx_apply`) updates the balance **inside the same transaction**
 as every new ledger row, so if the CHECK fails, the ledger row is rolled back with it. The ledger is
-append-only (UPDATE and DELETE are rejected), so no other event can change the sum. This is the approach
-of the course's S5 slide ("a rule across two tables needs a trigger or app code") and of the textbook's
-derived total `Total_sal` kept by triggers (Elmasri & Navathe, §26.1.1). Reconciliation, any time:
+append-only (UPDATE and DELETE are rejected), so no other event can change the sum. This is what
+session 5 asked for: if the database can check a rule, the database checks it and the application does
+not. That session's own worked example was a balance that must never go below zero while two
+withdrawals arrive at once, which is this rule exactly. The textbook keeps a derived total the same
+way (`Total_sal` maintained by triggers, Elmasri & Navathe §26.1.1). Reconciliation, any time:
 `SELECT … WHERE credit_balance <> (SELECT SUM(delta) …)` returns no rows (tested).
 **What the schema does not stop:** a direct `UPDATE company SET credit_balance = …`, or a company created with a nonzero
 balance, changes the balance without a ledger row (tested: balance 500, ledger 0; the CHECK still keeps it from going

@@ -1,0 +1,612 @@
+    step    |                                                            server                                                            
+------------+------------------------------------------------------------------------------------------------------------------------------
+ conditions | PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+(1 row)
+
+    step    | shared_buffers | work_mem | parallel_workers 
+------------+----------------+----------+------------------
+ conditions | 128MB          | 4MB      | 0
+(1 row)
+
+    step    | booking_rows | access_event_rows | credit_transaction_rows | booking_size | access_event_size 
+------------+--------------+-------------------+-------------------------+--------------+-------------------
+ conditions |        46553 |            174150 |                   39201 | 3840 kB      | 10 MB
+(1 row)
+
+psql:D3_data_queries/explain.sql:25: NOTICE:  index "booking_space_time_confirmed" does not exist, skipping
+psql:D3_data_queries/explain.sql:26: NOTICE:  index "credit_tx_spend_time" does not exist, skipping
+psql:D3_data_queries/explain.sql:27: NOTICE:  index "access_event_member_loc_time" does not exist, skipping
+                              step                               
+-----------------------------------------------------------------
+ Q3 utilisation per room per week, BEFORE the index (run 1 of 2)
+(1 row)
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate (actual time=4.157..4.783 rows=260 loops=1)
+   Group Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+   Buffers: shared hit=2932
+   ->  Sort (actual time=4.149..4.228 rows=4728 loops=1)
+         Sort Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+         Sort Method: quicksort  Memory: 501kB
+         Buffers: shared hit=2932
+         ->  Nested Loop (actual time=1.002..3.086 rows=4728 loops=1)
+               Buffers: shared hit=2924
+               ->  Hash Join (actual time=0.013..0.033 rows=20 loops=1)
+                     Hash Cond: (s.location_id = l.location_id)
+                     Buffers: shared hit=6
+                     ->  Seq Scan on space s (actual time=0.003..0.022 rows=60 loops=1)
+                           Filter: (space_type = 'meeting_room'::text)
+                           Rows Removed by Filter: 450
+                           Buffers: shared hit=5
+                     ->  Hash (actual time=0.003..0.003 rows=1 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on location l (actual time=0.002..0.002 rows=1 loops=1)
+                                 Filter: (city = 'Barcelona'::text)
+                                 Rows Removed by Filter: 2
+                                 Buffers: shared hit=1
+               ->  Bitmap Heap Scan on booking b (actual time=0.019..0.047 rows=236 loops=20)
+                     Recheck Cond: ((s.space_id = space_id) AND (status = 'confirmed'::text))
+                     Heap Blocks: exact=2803
+                     Buffers: shared hit=2918
+                     ->  Bitmap Index Scan on booking_no_overlap (actual time=0.013..0.013 rows=236 loops=20)
+                           Index Cond: (space_id = s.space_id)
+                           Buffers: shared hit=115
+ Planning:
+   Buffers: shared hit=240
+ Planning Time: 0.655 ms
+ Execution Time: 6.400 ms
+(34 rows)
+
+                      step                       
+-------------------------------------------------
+ Q3 BEFORE (run 2 of 2, this is the one to read)
+(1 row)
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate (actual time=2.880..3.493 rows=260 loops=1)
+   Group Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+   Buffers: shared hit=2924
+   ->  Sort (actual time=2.875..2.958 rows=4728 loops=1)
+         Sort Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+         Sort Method: quicksort  Memory: 501kB
+         Buffers: shared hit=2924
+         ->  Nested Loop (actual time=0.027..1.843 rows=4728 loops=1)
+               Buffers: shared hit=2924
+               ->  Hash Join (actual time=0.007..0.023 rows=20 loops=1)
+                     Hash Cond: (s.location_id = l.location_id)
+                     Buffers: shared hit=6
+                     ->  Seq Scan on space s (actual time=0.002..0.017 rows=60 loops=1)
+                           Filter: (space_type = 'meeting_room'::text)
+                           Rows Removed by Filter: 450
+                           Buffers: shared hit=5
+                     ->  Hash (actual time=0.002..0.002 rows=1 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on location l (actual time=0.001..0.001 rows=1 loops=1)
+                                 Filter: (city = 'Barcelona'::text)
+                                 Rows Removed by Filter: 2
+                                 Buffers: shared hit=1
+               ->  Bitmap Heap Scan on booking b (actual time=0.016..0.034 rows=236 loops=20)
+                     Recheck Cond: ((s.space_id = space_id) AND (status = 'confirmed'::text))
+                     Heap Blocks: exact=2803
+                     Buffers: shared hit=2918
+                     ->  Bitmap Index Scan on booking_no_overlap (actual time=0.011..0.011 rows=236 loops=20)
+                           Index Cond: (space_id = s.space_id)
+                           Buffers: shared hit=115
+ Planning:
+   Buffers: shared hit=19
+ Planning Time: 0.101 ms
+ Execution Time: 3.509 ms
+(34 rows)
+
+                               step                               
+------------------------------------------------------------------
+ Q6 companies close to running out, BEFORE the index (run 1 of 2)
+(1 row)
+
+                                                                                                                        QUERY PLAN                                                                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=4.555..4.555 rows=3 loops=1)
+   Sort Key: (round(((c.credit_balance)::numeric / s.per_day), 1))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=660
+   ->  Hash Join (actual time=4.504..4.551 rows=3 loops=1)
+         Hash Cond: (c.company_id = s.company_id)
+         Join Filter: ((c.credit_balance)::numeric < ('7'::numeric * s.per_day))
+         Rows Removed by Join Filter: 297
+         Buffers: shared hit=657
+         ->  Seq Scan on company c (actual time=0.106..0.125 rows=300 loops=1)
+               Buffers: shared hit=291
+         ->  Hash (actual time=4.387..4.387 rows=300 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 23kB
+               Buffers: shared hit=366
+               ->  Subquery Scan on s (actual time=4.318..4.376 rows=300 loops=1)
+                     Buffers: shared hit=366
+                     ->  HashAggregate (actual time=4.318..4.365 rows=300 loops=1)
+                           Group Key: credit_transaction.company_id
+                           Filter: ((((- sum(credit_transaction.delta)))::numeric / 30.0) > '0'::numeric)
+                           Batches: 1  Memory Usage: 61kB
+                           Buffers: shared hit=366
+                           ->  Seq Scan on credit_transaction (actual time=0.040..3.753 rows=11627 loops=1)
+                                 Filter: ((kind = ANY ('{booking,refund}'::text[])) AND (created_at < '2026-12-15 00:00:00+07'::timestamp with time zone) AND (created_at >= ('2026-12-15 00:00:00+07'::timestamp with time zone - '30 days'::interval)))
+                                 Rows Removed by Filter: 27574
+                                 Buffers: shared hit=366
+ Planning:
+   Buffers: shared hit=85
+ Planning Time: 0.359 ms
+ Execution Time: 4.564 ms
+(29 rows)
+
+                      step                       
+-------------------------------------------------
+ Q6 BEFORE (run 2 of 2, this is the one to read)
+(1 row)
+
+                                                                                                                        QUERY PLAN                                                                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=4.431..4.431 rows=3 loops=1)
+   Sort Key: (round(((c.credit_balance)::numeric / s.per_day), 1))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=657
+   ->  Hash Join (actual time=4.390..4.430 rows=3 loops=1)
+         Hash Cond: (c.company_id = s.company_id)
+         Join Filter: ((c.credit_balance)::numeric < ('7'::numeric * s.per_day))
+         Rows Removed by Join Filter: 297
+         Buffers: shared hit=657
+         ->  Seq Scan on company c (actual time=0.013..0.023 rows=300 loops=1)
+               Buffers: shared hit=291
+         ->  Hash (actual time=4.372..4.373 rows=300 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 23kB
+               Buffers: shared hit=366
+               ->  Subquery Scan on s (actual time=4.307..4.362 rows=300 loops=1)
+                     Buffers: shared hit=366
+                     ->  HashAggregate (actual time=4.307..4.352 rows=300 loops=1)
+                           Group Key: credit_transaction.company_id
+                           Filter: ((((- sum(credit_transaction.delta)))::numeric / 30.0) > '0'::numeric)
+                           Batches: 1  Memory Usage: 61kB
+                           Buffers: shared hit=366
+                           ->  Seq Scan on credit_transaction (actual time=0.041..3.738 rows=11627 loops=1)
+                                 Filter: ((kind = ANY ('{booking,refund}'::text[])) AND (created_at < '2026-12-15 00:00:00+07'::timestamp with time zone) AND (created_at >= ('2026-12-15 00:00:00+07'::timestamp with time zone - '30 days'::interval)))
+                                 Rows Removed by Filter: 27574
+                                 Buffers: shared hit=366
+ Planning Time: 0.037 ms
+ Execution Time: 4.438 ms
+(27 rows)
+
+                   step                    
+-------------------------------------------
+ creating the two indexes from indexes.sql
+(1 row)
+
+    step     |          indexname           |  size   
+-------------+------------------------------+---------
+ index sizes | booking_space_time_confirmed | 1688 kB
+ index sizes | credit_tx_spend_time         | 832 kB
+(2 rows)
+
+              step               
+---------------------------------
+ Q3 AFTER the index (run 1 of 2)
+(1 row)
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate (actual time=2.491..3.158 rows=260 loops=1)
+   Group Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+   Buffers: shared hit=64 read=26
+   ->  Sort (actual time=2.485..2.569 rows=4728 loops=1)
+         Sort Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+         Sort Method: quicksort  Memory: 501kB
+         Buffers: shared hit=64 read=26
+         ->  Nested Loop (actual time=0.025..1.314 rows=4728 loops=1)
+               Buffers: shared hit=64 read=26
+               ->  Hash Join (actual time=0.009..0.024 rows=20 loops=1)
+                     Hash Cond: (s.location_id = l.location_id)
+                     Buffers: shared hit=6
+                     ->  Seq Scan on space s (actual time=0.002..0.017 rows=60 loops=1)
+                           Filter: (space_type = 'meeting_room'::text)
+                           Rows Removed by Filter: 450
+                           Buffers: shared hit=5
+                     ->  Hash (actual time=0.002..0.002 rows=1 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on location l (actual time=0.002..0.002 rows=1 loops=1)
+                                 Filter: (city = 'Barcelona'::text)
+                                 Rows Removed by Filter: 2
+                                 Buffers: shared hit=1
+               ->  Index Only Scan using booking_space_time_confirmed on booking b (actual time=0.002..0.010 rows=236 loops=20)
+                     Index Cond: (space_id = s.space_id)
+                     Heap Fetches: 0
+                     Buffers: shared hit=58 read=26
+ Planning:
+   Buffers: shared hit=53 read=1
+ Planning Time: 0.159 ms
+ Execution Time: 3.176 ms
+(31 rows)
+
+                      step                      
+------------------------------------------------
+ Q3 AFTER (run 2 of 2, this is the one to read)
+(1 row)
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate (actual time=2.454..3.090 rows=260 loops=1)
+   Group Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+   Buffers: shared hit=90
+   ->  Sort (actual time=2.450..2.534 rows=4728 loops=1)
+         Sort Key: s.capacity, ((date_trunc('week'::text, (b.starts_at AT TIME ZONE l.timezone)))::date), s.name, l.closes_at, l.opens_at
+         Sort Method: quicksort  Memory: 501kB
+         Buffers: shared hit=90
+         ->  Nested Loop (actual time=0.009..1.236 rows=4728 loops=1)
+               Buffers: shared hit=90
+               ->  Hash Join (actual time=0.005..0.019 rows=20 loops=1)
+                     Hash Cond: (s.location_id = l.location_id)
+                     Buffers: shared hit=6
+                     ->  Seq Scan on space s (actual time=0.001..0.014 rows=60 loops=1)
+                           Filter: (space_type = 'meeting_room'::text)
+                           Rows Removed by Filter: 450
+                           Buffers: shared hit=5
+                     ->  Hash (actual time=0.001..0.001 rows=1 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on location l (actual time=0.001..0.001 rows=1 loops=1)
+                                 Filter: (city = 'Barcelona'::text)
+                                 Rows Removed by Filter: 2
+                                 Buffers: shared hit=1
+               ->  Index Only Scan using booking_space_time_confirmed on booking b (actual time=0.002..0.008 rows=236 loops=20)
+                     Index Cond: (space_id = s.space_id)
+                     Heap Fetches: 0
+                     Buffers: shared hit=84
+ Planning:
+   Buffers: shared hit=19
+ Planning Time: 0.067 ms
+ Execution Time: 3.100 ms
+(31 rows)
+
+              step               
+---------------------------------
+ Q6 AFTER the index (run 1 of 2)
+(1 row)
+
+                                                                                                                           QUERY PLAN                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=1.472..1.473 rows=3 loops=1)
+   Sort Key: (round(((c.credit_balance)::numeric / s.per_day), 1))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=649 read=33
+   ->  Hash Join (actual time=1.427..1.471 rows=3 loops=1)
+         Hash Cond: (c.company_id = s.company_id)
+         Join Filter: ((c.credit_balance)::numeric < ('7'::numeric * s.per_day))
+         Rows Removed by Join Filter: 297
+         Buffers: shared hit=649 read=33
+         ->  Seq Scan on company c (actual time=0.037..0.048 rows=300 loops=1)
+               Buffers: shared hit=291
+         ->  Hash (actual time=1.385..1.385 rows=300 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 23kB
+               Buffers: shared hit=358 read=33
+               ->  Subquery Scan on s (actual time=1.311..1.374 rows=300 loops=1)
+                     Buffers: shared hit=358 read=33
+                     ->  HashAggregate (actual time=1.311..1.363 rows=300 loops=1)
+                           Group Key: credit_transaction.company_id
+                           Filter: ((((- sum(credit_transaction.delta)))::numeric / 30.0) > '0'::numeric)
+                           Batches: 1  Memory Usage: 61kB
+                           Buffers: shared hit=358 read=33
+                           ->  Bitmap Heap Scan on credit_transaction (actual time=0.291..0.699 rows=11627 loops=1)
+                                 Recheck Cond: ((created_at >= ('2026-12-15 00:00:00+07'::timestamp with time zone - '30 days'::interval)) AND (created_at < '2026-12-15 00:00:00+07'::timestamp with time zone) AND (kind = ANY ('{booking,refund}'::text[])))
+                                 Heap Blocks: exact=358
+                                 Buffers: shared hit=358 read=33
+                                 ->  Bitmap Index Scan on credit_tx_spend_time (actual time=0.276..0.276 rows=11627 loops=1)
+                                       Index Cond: ((created_at >= ('2026-12-15 00:00:00+07'::timestamp with time zone - '30 days'::interval)) AND (created_at < '2026-12-15 00:00:00+07'::timestamp with time zone))
+                                       Buffers: shared read=33
+ Planning:
+   Buffers: shared hit=28 read=1
+ Planning Time: 0.113 ms
+ Execution Time: 1.481 ms
+(32 rows)
+
+                      step                      
+------------------------------------------------
+ Q6 AFTER (run 2 of 2, this is the one to read)
+(1 row)
+
+                                                                                                                           QUERY PLAN                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=1.422..1.422 rows=3 loops=1)
+   Sort Key: (round(((c.credit_balance)::numeric / s.per_day), 1))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=682
+   ->  Hash Join (actual time=1.376..1.421 rows=3 loops=1)
+         Hash Cond: (c.company_id = s.company_id)
+         Join Filter: ((c.credit_balance)::numeric < ('7'::numeric * s.per_day))
+         Rows Removed by Join Filter: 297
+         Buffers: shared hit=682
+         ->  Seq Scan on company c (actual time=0.016..0.026 rows=300 loops=1)
+               Buffers: shared hit=291
+         ->  Hash (actual time=1.356..1.356 rows=300 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 23kB
+               Buffers: shared hit=391
+               ->  Subquery Scan on s (actual time=1.283..1.345 rows=300 loops=1)
+                     Buffers: shared hit=391
+                     ->  HashAggregate (actual time=1.283..1.334 rows=300 loops=1)
+                           Group Key: credit_transaction.company_id
+                           Filter: ((((- sum(credit_transaction.delta)))::numeric / 30.0) > '0'::numeric)
+                           Batches: 1  Memory Usage: 61kB
+                           Buffers: shared hit=391
+                           ->  Bitmap Heap Scan on credit_transaction (actual time=0.261..0.663 rows=11627 loops=1)
+                                 Recheck Cond: ((created_at >= ('2026-12-15 00:00:00+07'::timestamp with time zone - '30 days'::interval)) AND (created_at < '2026-12-15 00:00:00+07'::timestamp with time zone) AND (kind = ANY ('{booking,refund}'::text[])))
+                                 Heap Blocks: exact=358
+                                 Buffers: shared hit=391
+                                 ->  Bitmap Index Scan on credit_tx_spend_time (actual time=0.249..0.249 rows=11627 loops=1)
+                                       Index Cond: ((created_at >= ('2026-12-15 00:00:00+07'::timestamp with time zone - '30 days'::interval)) AND (created_at < '2026-12-15 00:00:00+07'::timestamp with time zone))
+                                       Buffers: shared hit=33
+ Planning Time: 0.045 ms
+ Execution Time: 1.429 ms
+(30 rows)
+
+                                                                                      step                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Q1 free meeting rooms. No index was added: the EXCLUDE constraint that stops double booking builds a GiST index on (space_id, time range), and that is what this query probes.
+(1 row)
+
+                                                                                                                        QUERY PLAN                                                                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=1.354..1.355 rows=8 loops=1)
+   Sort Key: s.capacity
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=62 read=22
+   ->  Nested Loop Anti Join (actual time=0.247..1.353 rows=8 loops=1)
+         Join Filter: (tstzrange(b.starts_at, b.ends_at, '[)'::text) && tstzrange(('2026-12-17 10:00:00'::timestamp without time zone AT TIME ZONE l.timezone), ('2026-12-17 12:00:00'::timestamp without time zone AT TIME ZONE l.timezone), '[)'::text))
+         Rows Removed by Join Filter: 4255
+         Buffers: shared hit=62 read=22
+         ->  Hash Join (actual time=0.003..0.024 rows=19 loops=1)
+               Hash Cond: (s.location_id = l.location_id)
+               Buffers: shared hit=6
+               ->  Seq Scan on space s (actual time=0.001..0.019 rows=58 loops=1)
+                     Filter: (is_active AND (space_type = 'meeting_room'::text))
+                     Rows Removed by Filter: 452
+                     Buffers: shared hit=5
+               ->  Hash (actual time=0.001..0.001 rows=1 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on location l (actual time=0.001..0.001 rows=1 loops=1)
+                           Filter: (name = 'BKK Sukhumvit'::text)
+                           Rows Removed by Filter: 2
+                           Buffers: shared hit=1
+         ->  Index Only Scan using booking_space_time_confirmed on booking b (actual time=0.002..0.011 rows=225 loops=19)
+               Index Cond: (space_id = s.space_id)
+               Heap Fetches: 0
+               Buffers: shared hit=56 read=22
+ Planning:
+   Buffers: shared hit=141
+ Planning Time: 0.114 ms
+ Execution Time: 1.359 ms
+(30 rows)
+
+                                   step                                    
+---------------------------------------------------------------------------
+ Q4 members who booked but never checked in, with NO index on access_event
+(1 row)
+
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=48.694..48.695 rows=5 loops=1)
+   Buffers: shared hit=1814, temp read=491 written=491
+   ->  Sort (actual time=48.693..48.694 rows=5 loops=1)
+         Sort Key: (count(*)) DESC, m.member_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=1814, temp read=491 written=491
+         ->  HashAggregate (actual time=48.506..48.607 rows=1979 loops=1)
+               Group Key: m.member_id
+               Batches: 1  Memory Usage: 337kB
+               Buffers: shared hit=1814, temp read=491 written=491
+               ->  Hash Join (actual time=15.607..48.203 rows=2993 loops=1)
+                     Hash Cond: (b.member_id = m.member_id)
+                     Buffers: shared hit=1814, temp read=491 written=491
+                     ->  Hash Anti Join (actual time=15.325..47.586 rows=2993 loops=1)
+                           Hash Cond: ((b.member_id = a.member_id) AND (s.location_id = a.location_id))
+                           Join Filter: ((a.occurred_at < b.ends_at) AND (a.occurred_at >= (b.starts_at - '00:15:00'::interval)))
+                           Rows Removed by Join Filter: 716194
+                           Buffers: shared hit=1772, temp read=491 written=491
+                           ->  Hash Join (actual time=0.034..4.684 rows=39170 loops=1)
+                                 Hash Cond: (b.space_id = s.space_id)
+                                 Buffers: shared hit=485
+                                 ->  Seq Scan on booking b (actual time=0.001..2.078 rows=39170 loops=1)
+                                       Filter: ((ends_at < '2026-12-15 00:00:00+07'::timestamp with time zone) AND (status = 'confirmed'::text))
+                                       Rows Removed by Filter: 7383
+                                       Buffers: shared hit=480
+                                 ->  Hash (actual time=0.031..0.032 rows=510 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                       Buffers: shared hit=5
+                                       ->  Seq Scan on space s (actual time=0.001..0.015 rows=510 loops=1)
+                                             Buffers: shared hit=5
+                           ->  Hash (actual time=15.090..15.090 rows=174150 loops=1)
+                                 Buckets: 262144  Batches: 2  Memory Usage: 6194kB
+                                 Buffers: shared hit=1287, temp written=376
+                                 ->  Seq Scan on access_event a (actual time=0.002..6.657 rows=174150 loops=1)
+                                       Buffers: shared hit=1287
+                     ->  Hash (actual time=0.279..0.279 rows=4000 loops=1)
+                           Buckets: 4096  Batches: 1  Memory Usage: 220kB
+                           Buffers: shared hit=42
+                           ->  Seq Scan on member m (actual time=0.002..0.147 rows=4000 loops=1)
+                                 Buffers: shared hit=42
+ Planning:
+   Buffers: shared hit=74
+ Planning Time: 0.418 ms
+ Execution Time: 48.713 ms
+(44 rows)
+
+                                      step                                       
+---------------------------------------------------------------------------------
+ Q4 with the obvious index on access_event (member_id, location_id, occurred_at)
+(1 row)
+
+       step       |  size   
+------------------+---------
+ that index costs | 5392 kB
+(1 row)
+
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=53.821..53.823 rows=5 loops=1)
+   Buffers: shared hit=1814, temp read=491 written=491
+   ->  Sort (actual time=53.821..53.822 rows=5 loops=1)
+         Sort Key: (count(*)) DESC, m.member_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=1814, temp read=491 written=491
+         ->  HashAggregate (actual time=53.601..53.726 rows=1979 loops=1)
+               Group Key: m.member_id
+               Batches: 1  Memory Usage: 337kB
+               Buffers: shared hit=1814, temp read=491 written=491
+               ->  Hash Join (actual time=17.890..53.302 rows=2993 loops=1)
+                     Hash Cond: (b.member_id = m.member_id)
+                     Buffers: shared hit=1814, temp read=491 written=491
+                     ->  Hash Anti Join (actual time=17.613..52.697 rows=2993 loops=1)
+                           Hash Cond: ((b.member_id = a.member_id) AND (s.location_id = a.location_id))
+                           Join Filter: ((a.occurred_at < b.ends_at) AND (a.occurred_at >= (b.starts_at - '00:15:00'::interval)))
+                           Rows Removed by Join Filter: 716194
+                           Buffers: shared hit=1772, temp read=491 written=491
+                           ->  Hash Join (actual time=0.041..4.925 rows=39170 loops=1)
+                                 Hash Cond: (b.space_id = s.space_id)
+                                 Buffers: shared hit=485
+                                 ->  Seq Scan on booking b (actual time=0.001..2.215 rows=39170 loops=1)
+                                       Filter: ((ends_at < '2026-12-15 00:00:00+07'::timestamp with time zone) AND (status = 'confirmed'::text))
+                                       Rows Removed by Filter: 7383
+                                       Buffers: shared hit=480
+                                 ->  Hash (actual time=0.035..0.035 rows=510 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                       Buffers: shared hit=5
+                                       ->  Seq Scan on space s (actual time=0.002..0.019 rows=510 loops=1)
+                                             Buffers: shared hit=5
+                           ->  Hash (actual time=17.409..17.409 rows=174150 loops=1)
+                                 Buckets: 262144  Batches: 2  Memory Usage: 6194kB
+                                 Buffers: shared hit=1287, temp written=376
+                                 ->  Seq Scan on access_event a (actual time=0.001..6.609 rows=174150 loops=1)
+                                       Buffers: shared hit=1287
+                     ->  Hash (actual time=0.274..0.274 rows=4000 loops=1)
+                           Buckets: 4096  Batches: 1  Memory Usage: 220kB
+                           Buffers: shared hit=42
+                           ->  Seq Scan on member m (actual time=0.002..0.135 rows=4000 loops=1)
+                                 Buffers: shared hit=42
+ Planning:
+   Buffers: shared hit=34 read=6
+ Planning Time: 0.250 ms
+ Execution Time: 53.866 ms
+(44 rows)
+
+                                          step                                          
+----------------------------------------------------------------------------------------
+ Q4 scoped to one location and one week, WITH that index: here the planner does take it
+(1 row)
+
+                                                                                                      QUERY PLAN                                                                                                       
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=3.209..3.210 rows=5 loops=1)
+   Buffers: shared hit=3319 read=477
+   ->  Sort (actual time=3.209..3.210 rows=5 loops=1)
+         Sort Key: (count(*)) DESC, m.member_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=3319 read=477
+         ->  HashAggregate (actual time=3.195..3.203 rows=83 loops=1)
+               Group Key: m.member_id
+               Batches: 1  Memory Usage: 73kB
+               Buffers: shared hit=3319 read=477
+               ->  Hash Join (actual time=0.366..3.182 rows=86 loops=1)
+                     Hash Cond: (b.member_id = m.member_id)
+                     Buffers: shared hit=3319 read=477
+                     ->  Nested Loop Anti Join (actual time=0.098..2.906 rows=86 loops=1)
+                           Buffers: shared hit=3277 read=477
+                           ->  Hash Join (actual time=0.024..1.551 rows=1088 loops=1)
+                                 Hash Cond: (b.space_id = s.space_id)
+                                 Buffers: shared hit=485
+                                 ->  Seq Scan on booking b (actual time=0.003..1.386 rows=3142 loops=1)
+                                       Filter: ((starts_at >= '2026-12-07 06:00:00+07'::timestamp with time zone) AND (ends_at < '2026-12-14 06:00:00+07'::timestamp with time zone) AND (status = 'confirmed'::text))
+                                       Rows Removed by Filter: 43411
+                                       Buffers: shared hit=480
+                                 ->  Hash (actual time=0.020..0.020 rows=170 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                                       Buffers: shared hit=5
+                                       ->  Seq Scan on space s (actual time=0.002..0.014 rows=170 loops=1)
+                                             Filter: (location_id = 3)
+                                             Rows Removed by Filter: 340
+                                             Buffers: shared hit=5
+                           ->  Index Only Scan using access_event_member_loc_time on access_event a (actual time=0.001..0.001 rows=1 loops=1088)
+                                 Index Cond: ((member_id = b.member_id) AND (location_id = 3) AND (occurred_at >= (b.starts_at - '00:15:00'::interval)) AND (occurred_at < b.ends_at))
+                                 Heap Fetches: 0
+                                 Buffers: shared hit=2792 read=477
+                     ->  Hash (actual time=0.266..0.267 rows=4000 loops=1)
+                           Buckets: 4096  Batches: 1  Memory Usage: 220kB
+                           Buffers: shared hit=42
+                           ->  Seq Scan on member m (actual time=0.001..0.135 rows=4000 loops=1)
+                                 Buffers: shared hit=42
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.188 ms
+ Execution Time: 3.223 ms
+(42 rows)
+
+                   step                    
+-------------------------------------------
+ Q4 scoped the same way, WITHOUT the index
+(1 row)
+
+                                                                                                      QUERY PLAN                                                                                                       
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=9.844..9.844 rows=5 loops=1)
+   Buffers: shared hit=1814
+   ->  Sort (actual time=9.843..9.844 rows=5 loops=1)
+         Sort Key: (count(*)) DESC, m.member_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=1814
+         ->  HashAggregate (actual time=9.829..9.838 rows=83 loops=1)
+               Group Key: m.member_id
+               Batches: 1  Memory Usage: 73kB
+               Buffers: shared hit=1814
+               ->  Hash Join (actual time=7.676..9.820 rows=86 loops=1)
+                     Hash Cond: (b.member_id = m.member_id)
+                     Buffers: shared hit=1814
+                     ->  Hash Anti Join (actual time=7.382..9.514 rows=86 loops=1)
+                           Hash Cond: (b.member_id = a.member_id)
+                           Join Filter: ((a.occurred_at < b.ends_at) AND (a.occurred_at >= (b.starts_at - '00:15:00'::interval)))
+                           Rows Removed by Join Filter: 20992
+                           Buffers: shared hit=1772
+                           ->  Hash Join (actual time=0.022..1.520 rows=1088 loops=1)
+                                 Hash Cond: (b.space_id = s.space_id)
+                                 Buffers: shared hit=485
+                                 ->  Seq Scan on booking b (actual time=0.002..1.363 rows=3142 loops=1)
+                                       Filter: ((starts_at >= '2026-12-07 06:00:00+07'::timestamp with time zone) AND (ends_at < '2026-12-14 06:00:00+07'::timestamp with time zone) AND (status = 'confirmed'::text))
+                                       Rows Removed by Filter: 43411
+                                       Buffers: shared hit=480
+                                 ->  Hash (actual time=0.019..0.019 rows=170 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                                       Buffers: shared hit=5
+                                       ->  Seq Scan on space s (actual time=0.002..0.014 rows=170 loops=1)
+                                             Filter: (location_id = 3)
+                                             Rows Removed by Filter: 340
+                                             Buffers: shared hit=5
+                           ->  Hash (actual time=7.290..7.290 rows=59447 loops=1)
+                                 Buckets: 65536  Batches: 1  Memory Usage: 3299kB
+                                 Buffers: shared hit=1287
+                                 ->  Seq Scan on access_event a (actual time=0.002..4.929 rows=59447 loops=1)
+                                       Filter: (location_id = 3)
+                                       Rows Removed by Filter: 114703
+                                       Buffers: shared hit=1287
+                     ->  Hash (actual time=0.293..0.293 rows=4000 loops=1)
+                           Buckets: 4096  Batches: 1  Memory Usage: 220kB
+                           Buffers: shared hit=42
+                           ->  Seq Scan on member m (actual time=0.001..0.143 rows=4000 loops=1)
+                                 Buffers: shared hit=42
+ Planning:
+   Buffers: shared hit=25
+ Planning Time: 0.161 ms
+ Execution Time: 9.867 ms
+(48 rows)
+
+                                           step                                           
+------------------------------------------------------------------------------------------
+ done. The database is left with the two indexes from indexes.sql and nothing else added.
+(1 row)
+
