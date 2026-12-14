@@ -1,0 +1,54 @@
+=== invariants: every number here must be 0
+                    invariant                     | rows 
+--------------------------------------------------+------
+ balance <> ledger sum                            |    0
+ company credit below zero                        |    0
+ booking outside opening hours                    |    0
+ two confirmed bookings overlap                   |    0
+ booking on an inactive space                     |    0
+ payment with no rate on or before its day        |    0
+ access event at the wrong location for its space |    0
+(7 rows)
+
+=== size
+ booking | access_event | credit_transaction | payment | member | space 
+---------+--------------+--------------------+---------+--------+-------
+   46553 |       174150 |              39201 |   11621 |   4000 |   510
+(1 row)
+
+=== the window
+        local_span        | days | after_the_asof_date 
+--------------------------+------+---------------------
+ 2026-09-21 .. 2026-12-20 |   91 |                2950
+(1 row)
+
+=== how full the spaces are: the number the scale was chosen from
+  space_type  | confirmed_bookings | avg_hours | pct_of_working_day_hours 
+--------------+--------------------+-----------+--------------------------
+ fixed_desk   |               7670 |      6.20 |                     41.2
+ hot_desk     |              18136 |      4.84 |                     38.5
+ meeting_room |              12574 |      1.68 |                     46.7
+(3 rows)
+
+=== does the data contain what the schema allows
+ wifi_events | room_door_events | credit_kinds_of_5 | payment_kinds_of_3 | inactive_spaces | distinct_thb_rates | cancelled_bookings | individual_members 
+-------------+------------------+-------------------+--------------------+-----------------+--------------------+--------------------+--------------------
+      129361 |             6351 |                 5 |                  3 |              12 |                107 |               4664 |               1000
+(1 row)
+
+=== booking length by room size: Q8 has something to find
+ capacity | bookings | avg_minutes 
+----------+----------+-------------
+        4 |     2816 |          90
+        6 |     3070 |          95
+        8 |     3159 |          97
+       12 |     2037 |         107
+       20 |     2639 |         119
+(5 rows)
+
+=== bookings made away from the member home location: Q4 joins on the space, not the member
+ pct_away_from_home 
+--------------------
+               10.1
+(1 row)
+
