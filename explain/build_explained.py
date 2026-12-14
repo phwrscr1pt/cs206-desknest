@@ -9,7 +9,7 @@ time window works, what RLS is and which roles exist. It walks one story through
 rule, defines each word before using it, and gives each idea one example and one check question.
 
 Read on every build: the rule-test output, the 8-question output and the S11 re-attack output, from
-../work/. D2-schema.png is inlined only when newer than the DBML.
+../work/. D2-schema.png is inlined only when it changed after the DBML (by last commit, or mtime if uncommitted).
 Not gated. Sources: the brief (slides/DAY10/FINAL_PROJECT_brief.pdf); runs on PostgreSQL 17.12 in Docker
 (2026-12-14); the M06-Databases NotebookLM canon (three queries on 2026-12-14: exclusion constraints;
 normal forms and denormalisation; row-level security); notes/DAY2, 3, 5, 6, 8, 10.md. Anything else is
@@ -25,7 +25,19 @@ rule_out = (proj / "work" / "d2-rule-tests.out.txt").read_text(encoding="utf-8")
 q_out = (proj / "work" / "questions-check.out.txt").read_text(encoding="utf-8")
 rls_out = (proj / "work" / "ai-pair-s11" / "4-reattack.out.txt").read_text(encoding="utf-8")
 png, dbml = proj / "D2-schema.png", proj / "D2-schema.dbml"
-png_fresh = png.exists() and png.stat().st_mtime > dbml.stat().st_mtime
+
+
+def changed_at(path):
+    """When a file last changed: its last commit if it is committed and unmodified, else its mtime.
+    A clone gives every file the clone time as mtime, so mtime alone cannot tell an old picture from a new one."""
+    import subprocess
+    run = lambda *a: subprocess.run(["git", "-C", str(proj), *a], capture_output=True, text=True).stdout.strip()
+    if run("ls-files", "--", path.name) and not run("status", "--porcelain", "--", path.name):
+        return int(run("log", "-1", "--format=%ct", "--", path.name) or 0)
+    return path.stat().st_mtime
+
+
+png_fresh = png.exists() and changed_at(png) > changed_at(dbml)
 esc = html.escape
 
 CSS = """
