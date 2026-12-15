@@ -127,9 +127,11 @@ CREATE TABLE credit_transaction (
 CREATE UNIQUE INDEX credit_tx_one_debit_per_booking  ON credit_transaction (booking_id) WHERE kind = 'booking';
 CREATE UNIQUE INDEX credit_tx_one_refund_per_booking ON credit_transaction (booking_id) WHERE kind = 'refund';
 
--- Keep company.credit_balance = SUM(credit_transaction.delta) automatically ("a rule across two tables
--- needs a trigger or app code", S5). The UPDATE below runs inside the same transaction as the INSERT:
--- if it would take the balance below 0, company's CHECK fails and the INSERT is rolled back with it.
+-- Keep company.credit_balance = SUM(credit_transaction.delta) automatically. Session 5: if the database
+-- can check a rule, the database checks it and the application does not; its own example was a balance
+-- that must never go below zero while two withdrawals arrive at once, which is this rule.
+-- The UPDATE below runs inside the same transaction as the INSERT: if it would take the balance below
+-- 0, company's CHECK fails and the INSERT is rolled back with it.
 CREATE FUNCTION credit_tx_apply() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     UPDATE company SET credit_balance = credit_balance + NEW.delta WHERE company_id = NEW.company_id;

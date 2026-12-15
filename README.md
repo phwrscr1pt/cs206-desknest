@@ -12,7 +12,7 @@ room has different equipment.
 |---|---|---|
 | D1 Requirements | `D1_requirements/` | written for Checkpoint 1 (Mon 14 Dec); 5 assumptions to confirm with the lecturer |
 | D2 Schema | `D2_schema/` | written; **the PNG is still the first draft's picture**: paste the DBML into dbdiagram.io and export again |
-| D3 Data and queries | `D3_data_queries/` | `seed.sql` (46,553 bookings over 91 days), `checks.sql` and its recorded run, `indexes.sql`, `explain.sql` with its plans and `D3-performance.md`. `queries.sql`, the eight questions, is the piece still missing |
+| D3 Data and queries | `D3_data_queries/` | done: `seed.sql` (46,553 bookings over 91 days), `checks.sql`, `queries.sql` (the 8 questions, each with a second query that checks it), `indexes.sql`, `explain.sql`, `D3-performance.md`, and a recorded run beside each script |
 | D4 Critical write | `D4_critical_write/` | not started |
 | D5 ADR | `D5_adr/` | not started (draft for Checkpoint 2, Tue 15 Dec) |
 | D6 AI log | `D6_ai_log/` | 5 entries, which is what the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
@@ -31,6 +31,19 @@ cat D2_schema/D2-schema.sql work/d2-rule-tests.sql | docker exec -i desknest-pg 
 
 Expected: 24 `PASS` lines and no error (`work/d2-rule-tests.out.txt` is a recorded run).
 Without Docker: `psql -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f work/d2-rule-tests.sql` on an empty database.
+
+## Run the data and the eight questions
+
+```bash
+psql -d desknest -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f D3_data_queries/seed.sql
+psql -d desknest -v ON_ERROR_STOP=1 -f D3_data_queries/checks.sql     # 7 invariants, all 0
+psql -d desknest -v ON_ERROR_STOP=1 -f D3_data_queries/indexes.sql    # the 2 indexes D3 keeps
+psql -d desknest -v ON_ERROR_STOP=1 -f D3_data_queries/queries.sql    # the 8 questions and their checks
+```
+
+The four D3 scripts are plain SQL with no psql backslash commands, so each also runs pasted into DBeaver.
+`seed.sql` is deterministic (md5 of a key, no `random()`), and no query reads `now()`, so a rerun reproduces
+the `.out.txt` beside each script.
 
 ## Folders
 

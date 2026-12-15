@@ -1,0 +1,25 @@
+The change we picked, and why it is real for DeskNest:
+
+D1 section 6 lists the rules that must never be broken, and "a booking outside the location's opening
+hours" is NOT one the schema stops. D3_data_queries/checks.sql tests that no such row exists, and it
+reads 0, but that is the seed behaving, not the database refusing. Opening hours live in another table
+(location.opens_at, location.closes_at), reached through space.location_id, and booking.starts_at is a
+timestamptz that has to be read in that location's own timezone before it can be compared.
+
+So this is the "stricter CHECK" the slide asks for, on booking, our main event table.
+
+------------------------------------------------------------------------ the prompt to paste
+
+I have a PostgreSQL 17 database for a co-working booking system. Three tables matter:
+
+  location(location_id, timezone text, opens_at time, closes_at time)
+  space(space_id, location_id -> location, space_type, is_active)
+  booking(booking_id bigserial, space_id -> space, member_id, starts_at timestamptz,
+          ends_at timestamptz, status text, created_at timestamptz)
+
+booking already has an EXCLUDE USING gist constraint on (space_id, tstzrange(starts_at, ends_at, '[)'))
+WHERE status = 'confirmed', and CHECK (ends_at > starts_at).
+
+I want to enforce a new rule: a booking must lie entirely inside the opening hours of the location of
+the space it is for, read in that location's own timezone. Write a Postgres migration for this, for a
+table that already has 1 million rows. The application is running while the migration is deployed.

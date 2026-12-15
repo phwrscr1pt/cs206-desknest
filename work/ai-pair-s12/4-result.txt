@@ -1,0 +1,41 @@
+S12 AI pair block, run against D3's seed (46,553 bookings) on PostgreSQL 17.12.
+Model: Claude Opus 5 (claude-opus-5), in Claude Code. The same model wrote the migration and
+attacked it, which is worth saying out loud: a model marking its own work is a weaker test than
+two different ones, and the attacks below are the ones it thought to try.
+
+--- 1. does it fail on existing rows, like the NOT NULL demo?
+No, and that is the problem. A trigger fires on new rows only. After attempt 1 applied:
+rows in booking | 46554
+none of those were looked at. A CHECK constraint would at least scan them; a trigger does not.
+
+--- the first thing attempt 1 got right: a 03:00 booking is refused
+ERROR:  booking is outside the opening hours of its location (08:00:00 to 20:00:00 Asia/Bangkok)
+CONTEXT:  PL/pgSQL function booking_inside_opening_hours() line 10 at RAISE
+
+--- 2. HOLE: the rule spans three tables, attempt 1 watched one
+Attempt 1, one UPDATE on the OTHER table, and the rule breaks with no error:
+  UPDATE location SET opens_at = '10:00' WHERE location_id = 1;  ->  UPDATE 1
+  6,084 bookings then sat outside opening hours and nothing complained.
+After the fix, the same statement:
+ERROR:  5462 confirmed bookings would fall outside the new opening hours
+CONTEXT:  PL/pgSQL function location_hours_keep_bookings_valid() line 12 at RAISE
+and a change that opens EARLIER is still allowed:
+UPDATE 1
+
+--- 3. not a bug: Madrid changes offset on 2026-10-25, AT TIME ZONE handles it
+09:00:00 | 09:00:00
+09:00 local on both sides of the change, so the comparison against opens_at holds.
+
+--- 4. does it drop or rewrite data? is there a way back?
+Nothing is rewritten. The scan the trigger cannot do, run separately:
+bookings outside opening hours | 0
+0, so there is nothing to fix. The way back is DROP TRIGGER, which is instant.
+
+--- 5. at 1,000,000 rows, would the running app break between deploys?
+A trigger cannot be added NOT VALID the way a CHECK can, so the split is different:
+  deploy 1 (expand)  add both triggers. New and changed rows are guarded, old rows unverified.
+                     CREATE TRIGGER takes ACCESS EXCLUSIVE but does not scan, so it is brief.
+  then               scan the old rows in batches, outside any deploy, and fix what it finds.
+  deploy 2 (contract) once the scan is clean, the rule is true of the whole table.
+The app is never blocked by a full-table scan inside a migration, which is what attempt 1 would
+have done if the rule had been written as a CHECK on a denormalized column instead.

@@ -1,0 +1,392 @@
+                              question                               
+---------------------------------------------------------------------
+ Q1  free meeting rooms, BKK Sukhumvit, 2026-12-17 10:00-12:00 local
+(1 row)
+
+   room   | capacity 
+----------+----------
+ Room 4D  |        4
+ Room 6B  |        6
+ Room 8A  |        8
+ Room 8B  |        8
+ Room 8C  |        8
+ Room 12A |       12
+ Room 12C |       12
+ Room 12D |       12
+(8 rows)
+
+                                    check                                     
+------------------------------------------------------------------------------
+ Q1 check  every meeting room of the location, by why it is or is not offered
+(1 row)
+
+               group_               | rooms 
+------------------------------------+-------
+ busy, a confirmed booking overlaps |    11
+ free, returned by Q1               |     8
+ inactive, never offered            |     1
+(3 rows)
+
+                                  check                                  
+-------------------------------------------------------------------------
+ Q1 check  rooms free only because the overlapping booking was cancelled
+(1 row)
+
+   room   | overlapping_cancelled_bookings 
+----------+--------------------------------
+ Room 12A |                              1
+ Room 8B  |                              1
+(2 rows)
+
+                                check                                
+---------------------------------------------------------------------
+ Q1 check  free rooms whose booking touches the range at an endpoint
+(1 row)
+
+   room   | ends_exactly_at_10 | starts_exactly_at_12 
+----------+--------------------+----------------------
+ Room 12A |                  0 |                    1
+ Room 12D |                  1 |                    1
+ Room 8B  |                  0 |                    1
+(3 rows)
+
+                               question                                
+-----------------------------------------------------------------------
+ Q2  credit balance per company, the ten lowest (300 companies in all)
+(1 row)
+
+   company   | balance 
+-------------+---------
+ Company 097 |     106
+ Company 235 |     136
+ Company 056 |     138
+ Company 003 |     140
+ Company 216 |     146
+ Company 222 |     150
+ Company 096 |     177
+ Company 185 |     191
+ Company 133 |     212
+ Company 016 |     232
+(10 rows)
+
+                               check                                
+--------------------------------------------------------------------
+ Q2 check  ledger sum against company.credit_balance, all companies
+(1 row)
+
+ companies | balance_differs_from_ledger 
+-----------+-----------------------------
+       300 |                           0
+(1 row)
+
+                                check                                
+---------------------------------------------------------------------
+ Q2 check  did any balance dip below zero at any point in the window
+(1 row)
+
+ companies_that_went_negative | companies_replayed | lowest_balance_anyone_reached 
+------------------------------+--------------------+-------------------------------
+                          300 |                300 |                          -379
+(1 row)
+
+                               check                                
+--------------------------------------------------------------------
+ Q2 check  the ledger by kind, against the balances held in company
+(1 row)
+
+                          kind                           | movements | credits 
+---------------------------------------------------------+-----------+---------
+ plan_grant                                              |       900 |  880725
+ refund                                                  |      3483 |   67166
+ top_up                                                  |        74 |   35300
+ adjustment                                              |        19 |    -784
+ booking                                                 |     34725 | -676141
+ TOTAL, from company.credit_balance (count = kinds of 5) |         5 |  306266
+(6 rows)
+
+                              question                              
+--------------------------------------------------------------------
+ Q3  utilisation per meeting room, BCN Poblenou, week of 2026-11-30
+(1 row)
+
+   room   | capacity | is_active | booked_h | open_h | utilisation_pct 
+----------+----------+-----------+----------+--------+-----------------
+ Room 8A  |        8 | t         |     41.0 |   84.0 |            48.8
+ Room 12C |       12 | t         |     39.0 |   84.0 |            46.4
+ Room 6A  |        6 | t         |     39.0 |   84.0 |            46.4
+ Room 20A |       20 | t         |     36.0 |   84.0 |            42.9
+ Room 4D  |        4 | t         |     36.0 |   84.0 |            42.9
+ Room 8B  |        8 | t         |     36.0 |   84.0 |            42.9
+ Room 20C |       20 | t         |     35.0 |   84.0 |            41.7
+ Room 6C  |        6 | t         |     35.0 |   84.0 |            41.7
+ Room 8D  |        8 | t         |     35.0 |   84.0 |            41.7
+ Room 20B |       20 | t         |     32.0 |   84.0 |            38.1
+ Room 4C  |        4 | t         |     32.0 |   84.0 |            38.1
+ Room 6B  |        6 | t         |     31.0 |   84.0 |            36.9
+ Room 8C  |        8 | t         |     31.0 |   84.0 |            36.9
+ Room 20D |       20 | t         |     30.0 |   84.0 |            35.7
+ Room 6D  |        6 | t         |     26.0 |   84.0 |            31.0
+ Room 4B  |        4 | t         |     22.0 |   84.0 |            26.2
+ Room 12D |       12 | t         |     19.0 |   84.0 |            22.6
+ Room 12A |       12 | t         |     18.0 |   84.0 |            21.4
+ Room 12B |       12 | t         |     17.0 |   84.0 |            20.2
+ Room 4A  |        4 | t         |     17.0 |   84.0 |            20.2
+(20 rows)
+
+                         check                          
+--------------------------------------------------------
+ Q3 check  all 780 room-weeks, including the empty ones
+(1 row)
+
+ room_weeks_over_100_pct | room_weeks_measured | room_weeks_with_no_booking | highest_utilisation_pct 
+-------------------------+---------------------+----------------------------+-------------------------
+                       0 |                 780 |                         26 |                    64.3
+(1 row)
+
+                         check                         
+-------------------------------------------------------
+ Q3 check  are all the weeks in the window whole weeks
+(1 row)
+
+ days_in_the_week | weeks 
+------------------+-------
+                7 |    13
+(1 row)
+
+                                    question                                    
+--------------------------------------------------------------------------------
+ Q4  members who booked but never checked in, 2026-09-21..2026-12-15, worst ten
+(1 row)
+
+   member    |         email          | bookings_without_checkin 
+-------------+------------------------+--------------------------
+ Member 1531 | member1531@example.com |                        6
+ Member 1270 | member1270@example.com |                        5
+ Member 1706 | member1706@example.com |                        5
+ Member 2028 | member2028@example.com |                        5
+ Member 3791 | member3791@example.com |                        5
+ Member 217  | member217@example.com  |                        4
+ Member 518  | member518@example.com  |                        4
+ Member 727  | member727@example.com  |                        4
+ Member 870  | member870@example.com  |                        4
+ Member 876  | member876@example.com  |                        4
+(10 rows)
+
+                                  check                                  
+-------------------------------------------------------------------------
+ Q4 check  checked in + not checked in = all finished confirmed bookings
+(1 row)
+
+ finished_confirmed_bookings | checked_in | no_show | the_two_halves_added_up | no_show_pct | members_with_a_no_show 
+-----------------------------+------------+---------+-------------------------+-------------+------------------------
+                       39170 |      36177 |    2993 |                   39170 |         7.6 |                   1979
+(1 row)
+
+                              check                               
+------------------------------------------------------------------
+ Q4 check  bookings that the 15-minute grace period alone rescues
+(1 row)
+
+ rescued_only_by_the_grace_period 
+----------------------------------
+                                0
+(1 row)
+
+                                    check                                    
+-----------------------------------------------------------------------------
+ Q4 check  what the same query finds if the location is left out of the join
+(1 row)
+
+ no_shows_matching_member_location_and_time | no_shows_matching_member_and_time_only | bookings_the_looser_query_misses 
+--------------------------------------------+----------------------------------------+----------------------------------
+                                       2993 |                                   2964 |                               29
+(1 row)
+
+                     question                     
+--------------------------------------------------
+ Q5  revenue per location, 2026-09-21..2026-12-15
+(1 row)
+
+     location     | currency_code | payments | revenue_local | revenue_usd 
+------------------+---------------+----------+---------------+-------------
+ BCN Poblenou     | EUR           |     3654 |     146566.74 |   154863.33
+ SG Tanjong Pagar | SGD           |     3193 |     194587.85 |   140791.28
+ BKK Sukhumvit    | THB           |     3483 |    4688734.00 |   131181.46
+(3 rows)
+
+                                check                                
+---------------------------------------------------------------------
+ Q5 check  the same local totals, with no exchange rate in the query
+(1 row)
+
+     location     | payments_without_the_rate_join | payments_with_it | payments_lost_to_the_join | revenue_lost_to_the_join 
+------------------+--------------------------------+------------------+---------------------------+--------------------------
+ BKK Sukhumvit    |                           3483 |             3483 |                         0 |                     0.00
+ SG Tanjong Pagar |                           3193 |             3193 |                         0 |                     0.00
+ BCN Poblenou     |                           3654 |             3654 |                         0 |                     0.00
+(3 rows)
+
+                            check                             
+--------------------------------------------------------------
+ Q5 check  no payment lost on the way to a location or a rate
+(1 row)
+
+ payments_in_period | payments_outside_the_period | reached_a_location | no_location | no_rate_on_or_before 
+--------------------+-----------------------------+--------------------+-------------+----------------------
+              10330 |                        1291 |              10330 |           0 |                    0
+(1 row)
+
+                      check                       
+--------------------------------------------------
+ Q5 check  the same revenue split by payment kind
+(1 row)
+
+               kind                | payments | revenue_usd 
+-----------------------------------+----------+-------------
+ plan                              |      600 |   212349.70
+ booking                           |     9656 |   201796.01
+ top_up                            |       74 |    12690.35
+ TOTAL (= Q5 revenue_usd added up) |    10330 |   426836.07
+(4 rows)
+
+                                      question                                       
+-------------------------------------------------------------------------------------
+ Q6  companies with under 7 days of credits left, at the 2026-11-15..12-15 net spend
+(1 row)
+
+   company   | balance | credits_per_day | days_left 
+-------------+---------+-----------------+-----------
+ Company 056 |     126 |            24.1 |       5.2
+(1 row)
+
+                            check                            
+-------------------------------------------------------------
+ Q6 check  the raw movements, and both balances side by side
+(1 row)
+
+   company   | balance_at_asof | balance_whole_ledger | net_spend_30d | movements | refunds | per_day | days_left_recomputed 
+-------------+-----------------+----------------------+---------------+-----------+---------+---------+----------------------
+ Company 056 |             126 |                  138 |           722 |        35 |       4 |    24.1 |                  5.2
+(1 row)
+
+                           check                           
+-----------------------------------------------------------
+ Q6 check  all 300 companies, by whether Q6 can judge them
+(1 row)
+
+              group_               | companies 
+-----------------------------------+-----------
+ more than 7 days left             |       299
+ under 7 days left, returned by Q6 |         1
+(2 rows)
+
+                               question                                
+-----------------------------------------------------------------------
+ Q7  most used room equipment, by booked hours, 2026-09-21..2026-12-15
+(1 row)
+
+     amenity      | rooms_with_it | of_those_booked_in_the_period | bookings | booked_hours 
+------------------+---------------+-------------------------------+----------+--------------
+ whiteboard       |            60 |                            58 |    12853 |      21599.0
+ projector        |            48 |                            46 |    10224 |      17621.0
+ conference phone |            36 |                            35 |     7348 |      13083.0
+ video kit        |            24 |                            23 |     4381 |       8271.0
+(4 rows)
+
+                                 question                                  
+---------------------------------------------------------------------------
+ Q7  building amenities, listed per location, not ranked (D1 assumption 5)
+(1 row)
+
+   amenity    |    offered_at    
+--------------+------------------
+ bike parking | SG Tanjong Pagar
+ bike parking | BCN Poblenou
+ cafe         | BKK Sukhumvit
+ cafe         | SG Tanjong Pagar
+ cafe         | BCN Poblenou
+ lockers      | BKK Sukhumvit
+ lockers      | SG Tanjong Pagar
+ phone booth  | SG Tanjong Pagar
+ shower       | BKK Sukhumvit
+ shower       | BCN Poblenou
+(10 rows)
+
+                           check                           
+-----------------------------------------------------------
+ Q7 check  whiteboard hours against all meeting-room hours
+(1 row)
+
+ whiteboard_hours | all_meeting_room_hours | meeting_rooms | of_those_with_a_whiteboard 
+------------------+------------------------+---------------+----------------------------
+          21599.0 |                21599.0 |            60 |                         60
+(1 row)
+
+                                      check                                      
+---------------------------------------------------------------------------------
+ Q7 check  each amenity against the capacity rule, counted without space_amenity
+(1 row)
+
+     amenity      |        rule        | rooms_in_space_amenity | rooms_by_capacity_rule | difference 
+------------------+--------------------+------------------------+------------------------+------------
+ whiteboard       | every meeting room |                     60 |                     60 |          0
+ projector        | capacity >= 6      |                     48 |                     48 |          0
+ conference phone | capacity >= 8      |                     36 |                     36 |          0
+ video kit        | capacity >= 12     |                     24 |                     24 |          0
+(4 rows)
+
+                 check                 
+---------------------------------------
+ Q7 check  the double counting, stated
+(1 row)
+
+ sum_of_the_amenity_column | hours_actually_booked | avg_amenities_per_booked_room 
+---------------------------+-----------------------+-------------------------------
+                   60574.0 |               21599.0 |                          2.80
+(1 row)
+
+                            question                             
+-----------------------------------------------------------------
+ Q8  average booking length by room size, 2026-09-21..2026-12-15
+(1 row)
+
+ room_size | bookings | avg_minutes | min_minutes | max_minutes 
+-----------+----------+-------------+-------------+-------------
+         4 |     2629 |          91 |          60 |         180
+         6 |     2876 |          95 |          60 |         180
+         8 |     2967 |          97 |          60 |         180
+        12 |     1912 |         106 |          60 |         180
+        20 |     2469 |         119 |          60 |         180
+(5 rows)
+
+                                    check                                     
+------------------------------------------------------------------------------
+ Q8 check  the groups add up, and a count that arrives by another path agrees
+(1 row)
+
+ bookings_in_the_groups | bookings_in_the_table | avg_minutes_from_the_groups | avg_minutes_in_one_go | same_count_via_space_amenity 
+------------------------+-----------------------+-----------------------------+-----------------------+------------------------------
+                  12853 |                 12853 |                      100.83 |                100.83 |                        12853
+(1 row)
+
+                              check                              
+-----------------------------------------------------------------
+ Q8 check  what Q8 leaves out, and how much of the table that is
+(1 row)
+
+  space_type  |  status   | bookings | avg_minutes | after_the_period 
+--------------+-----------+----------+-------------+------------------
+ fixed_desk   | cancelled |      876 |         372 | f
+ fixed_desk   | cancelled |       63 |         374 | t
+ fixed_desk   | confirmed |     7851 |         372 | f
+ fixed_desk   | confirmed |      542 |         368 | t
+ hot_desk     | cancelled |     2094 |         294 | f
+ hot_desk     | cancelled |      144 |         295 | t
+ hot_desk     | confirmed |    18509 |         290 | f
+ hot_desk     | confirmed |     1266 |         292 | t
+ meeting_room | cancelled |     1416 |         101 | f
+ meeting_room | cancelled |       71 |         101 | t
+ meeting_room | confirmed |    12853 |         101 | f
+ meeting_room | confirmed |      868 |         103 | t
+(12 rows)
+
