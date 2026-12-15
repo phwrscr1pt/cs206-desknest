@@ -33,11 +33,14 @@ With retention (events 2 years; bookings, credits and payments 7 years, D1 §5) 
 the workshop rule, **2.1 GB** by measured row sizes. For scale, one PostgreSQL server takes "thousands of writes per
 second" and "hundreds of GB" (S10 lab sheet).
 
-One boundary arrives well before any of those. `shared_buffers` on the test server is **128 MB**, which at the
-measured 83 B a row holds about **1.54 M** `access_event` rows, so the table stops fitting in cache at 128 days of
-D1's 12,000 events a day. Every Q4 measurement in D3 was taken while the whole 14 MB table sat in cache, which is
-why D3 could not tell whether the index it refused was worth keeping: the pages it would have saved were free to
-read anyway. That boundary, not a row count, is what makes the measurement worth repeating.
+One boundary arrives well before any of those. `shared_buffers` on the test server is **128 MB**, which is
+16384 × 8 kB = 134,217,728 B, and at the measured 83 B a row that is **1.62 M** `access_event` rows, or 135 days
+of D1's 12,000 events a day. That is an upper bound and not a date: the pool is shared, and on day zero 27 MB of
+the 41 MB database is already the other tables (`table-sizes.out.txt`), so in practice the table stops fitting
+sooner. Every Q4 measurement in D3 was taken while the whole 14 MB table sat in cache, which is why D3 could not
+tell whether the index it refused was worth keeping: the pages it would have saved were free to read anyway.
+Re-measuring is worth doing when the table stops fitting, which is why the trigger below is a size and not an
+age.
 
 ## Options considered
 
@@ -64,9 +67,9 @@ read anyway. That boundary, not a row count, is what makes the measurement worth
    - *Cons:* a second system and a copy job to build, test and operate. Q4 joins bookings to events, so bookings have
      to be copied too, which makes two copies of the truth. A nightly copy that fails gives a report that is stale
      without saying so. At 4.4 M events a year (about 0.37 GB measured) it solves a problem we do not have yet.
-     The deciding one: Q4 is not the only reader of a member's recent events. Front desk staff ask whether a member
-     is in the building right now, and a nightly export cannot answer that, so events would be written to Postgres
-     anyway and copied out. That is option 1 plus a pipeline.
+     Note that freshness is not an argument against this option: D1 §5 allows these reports to be 24 h old, so a
+     nightly copy would serve them. What rules it out is the copy of `booking` it needs, which makes two copies of
+     the truth for a table the critical write depends on.
 
 ## Decision
 
@@ -92,7 +95,7 @@ restore: one more step inside the 4-hour RTO.
   (what our plan gives today is the next point). Once a month, restore to a test database, time it against the 4 hours,
   and run `checks.sql`: its invariants must read 0 after a restore. Watch Q1's mean and maximum time
   (`pg_stat_statements`, which keeps no percentiles) and its p95 at 09:00 from the application's request log, the
-  size of `access_event` against the 1.54 M rows that fill the cache, how long the nightly reports take, and free
+  size of `access_event` against the 1.62 M rows that fill the cache, how long the nightly reports take, and free
   disk. Also watch that WAL archiving is actually running: the S12 slide's rule is that a backup nobody has restored
   from is a hope and not a backup. **Who fixes it:** *(team to name)*.
 - **Downside we accept, and the gap in the RPO above:** our managed plan includes daily backups only, so today's real
@@ -104,8 +107,9 @@ restore: one more step inside the 4-hour RTO.
 - **Revisit when:**
   - Q1's p95 passes **50 ms** in the 09:00 peak: check whether a report was running, then move reports to a read
     replica first;
-  - `access_event` passes **4.4 M rows** (one year at D1's rate): re-measure Q4 and add the
-    `(member_id, location_id, occurred_at)` index that D3 measured and refused (D3-performance.md);
+  - `pg_total_relation_size('access_event')` passes **100 MB**, which is where it starts competing with the rest
+    of the database for the 128 MB pool, rather than the 4.4 M rows a year of D1's rate would take: re-measure Q4
+    and add the `(member_id, location_id, occurred_at)` index that D3 measured and refused (D3-performance.md);
   - `access_event` passes **50 M rows**, or a weekly report takes over **10 s**: partition by month, then reconsider
     option 3;
   - writes pass **1,000 / s** (100× the design figure), or management wants door analytics fresher than 24 h.
@@ -150,8 +154,8 @@ room's equipment refers to one catalog entry, which the link table and its forei
 - **Revisit when:** equipment needs attributes that differ by kind (screen size, kit model). Then add a
   `details jsonb` column to `space_amenity` and keep the link table and its foreign key. Also revisit if locations
   start defining their own amenities and the list grows past about 50.
-- **Measured since this was drafted:** `queries.sql` exists, and Q7 runs in about **9 ms** on the seed (9.068,
-  9.311 and 9.544 ms over three runs, 285 buffers). The link tables also let Q7 check itself: counting the four
+- **Measured since this was drafted:** `queries.sql` exists, and Q7 runs in about **9 ms** on the seed
+  (`D5_adr/q7-timing.sql`, recorded in `q7-timing.out.txt`). The link tables also let Q7 check itself: counting the four
   room amenities from the seed's capacity rule, without reading `space_amenity` at all, gives 60, 48, 36 and 24,
   which add to the **168** rows in `space_amenity` exactly. A JSONB column could not be checked that way, because
   the check and the answer would both read the same unvalidated strings.

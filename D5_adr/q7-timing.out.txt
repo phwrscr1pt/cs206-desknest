@@ -1,0 +1,166 @@
+SET
+   run    
+----------
+ Q7 run 1
+(1 row)
+
+                                                                                                    QUERY PLAN                                                                                                     
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6449.32..6452.49 rows=1270 width=92) (actual time=9.969..9.970 rows=4 loops=1)
+   Sort Key: (round((sum(EXTRACT(epoch FROM (b.ends_at - b.starts_at))) / '3600'::numeric), 1)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=254
+   ->  GroupAggregate  (cost=10.51..6383.85 rows=1270 width=92) (actual time=6.192..9.961 rows=4 loops=1)
+         Group Key: a.amenity_id
+         Buffers: shared hit=251
+         ->  Incremental Sort  (cost=10.51..1780.23 rows=33223 width=56) (actual time=3.529..6.663 rows=34806 loops=1)
+               Sort Key: a.amenity_id, sa.space_id
+               Presorted Key: a.amenity_id
+               Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+               Pre-sorted Groups: 4  Sort Method: quicksort  Average Memory: 1087kB  Peak Memory: 1087kB
+               Buffers: shared hit=247
+               ->  Nested Loop  (cost=9.47..557.26 rows=33223 width=56) (actual time=0.221..4.026 rows=34806 loops=1)
+                     Buffers: shared hit=247
+                     ->  Merge Join  (cost=9.04..81.79 rows=168 width=40) (actual time=0.035..0.051 rows=168 loops=1)
+                           Merge Cond: (a.amenity_id = sa.amenity_id)
+                           Buffers: shared hit=3
+                           ->  Index Scan using amenity_pkey on amenity a  (cost=0.15..67.20 rows=1270 width=36) (actual time=0.009..0.010 rows=9 loops=1)
+                                 Buffers: shared hit=2
+                           ->  Sort  (cost=8.89..9.31 rows=168 width=8) (actual time=0.023..0.027 rows=168 loops=1)
+                                 Sort Key: sa.amenity_id
+                                 Sort Method: quicksort  Memory: 28kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on space_amenity sa  (cost=0.00..2.68 rows=168 width=8) (actual time=0.004..0.010 rows=168 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Memoize  (cost=0.42..5.08 rows=79 width=20) (actual time=0.002..0.015 rows=207 loops=168)
+                           Cache Key: sa.space_id
+                           Cache Mode: logical
+                           Hits: 108  Misses: 60  Evictions: 0  Overflows: 0  Memory Usage: 657kB
+                           Buffers: shared hit=244
+                           ->  Index Only Scan using booking_space_time_confirmed on booking b  (cost=0.41..5.07 rows=79 width=20) (actual time=0.003..0.015 rows=214 loops=60)
+                                 Index Cond: ((space_id = sa.space_id) AND (starts_at >= '2026-09-20 17:00:00+00'::timestamp with time zone) AND (starts_at < '2026-12-14 17:00:00+00'::timestamp with time zone))
+                                 Heap Fetches: 0
+                                 Buffers: shared hit=244
+         SubPlan 1
+           ->  Aggregate  (cost=3.21..3.21 rows=1 width=8) (actual time=0.007..0.007 rows=1 loops=4)
+                 Buffers: shared hit=4
+                 ->  Seq Scan on space_amenity sa2  (cost=0.00..3.10 rows=42 width=0) (actual time=0.003..0.005 rows=42 loops=4)
+                       Filter: (amenity_id = a.amenity_id)
+                       Rows Removed by Filter: 126
+                       Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=285
+ Planning Time: 1.457 ms
+ Execution Time: 10.218 ms
+(46 rows)
+
+   run    
+----------
+ Q7 run 2
+(1 row)
+
+                                                                                                    QUERY PLAN                                                                                                     
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6449.32..6452.49 rows=1270 width=92) (actual time=8.939..8.939 rows=4 loops=1)
+   Sort Key: (round((sum(EXTRACT(epoch FROM (b.ends_at - b.starts_at))) / '3600'::numeric), 1)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=251
+   ->  GroupAggregate  (cost=10.51..6383.85 rows=1270 width=92) (actual time=5.289..8.938 rows=4 loops=1)
+         Group Key: a.amenity_id
+         Buffers: shared hit=251
+         ->  Incremental Sort  (cost=10.51..1780.23 rows=33223 width=56) (actual time=2.771..5.768 rows=34806 loops=1)
+               Sort Key: a.amenity_id, sa.space_id
+               Presorted Key: a.amenity_id
+               Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+               Pre-sorted Groups: 4  Sort Method: quicksort  Average Memory: 1087kB  Peak Memory: 1087kB
+               Buffers: shared hit=247
+               ->  Nested Loop  (cost=9.47..557.26 rows=33223 width=56) (actual time=0.023..3.349 rows=34806 loops=1)
+                     Buffers: shared hit=247
+                     ->  Merge Join  (cost=9.04..81.79 rows=168 width=40) (actual time=0.017..0.030 rows=168 loops=1)
+                           Merge Cond: (a.amenity_id = sa.amenity_id)
+                           Buffers: shared hit=3
+                           ->  Index Scan using amenity_pkey on amenity a  (cost=0.15..67.20 rows=1270 width=36) (actual time=0.002..0.003 rows=9 loops=1)
+                                 Buffers: shared hit=2
+                           ->  Sort  (cost=8.89..9.31 rows=168 width=8) (actual time=0.014..0.017 rows=168 loops=1)
+                                 Sort Key: sa.amenity_id
+                                 Sort Method: quicksort  Memory: 28kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on space_amenity sa  (cost=0.00..2.68 rows=168 width=8) (actual time=0.002..0.008 rows=168 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Memoize  (cost=0.42..5.08 rows=79 width=20) (actual time=0.001..0.011 rows=207 loops=168)
+                           Cache Key: sa.space_id
+                           Cache Mode: logical
+                           Hits: 108  Misses: 60  Evictions: 0  Overflows: 0  Memory Usage: 657kB
+                           Buffers: shared hit=244
+                           ->  Index Only Scan using booking_space_time_confirmed on booking b  (cost=0.41..5.07 rows=79 width=20) (actual time=0.002..0.010 rows=214 loops=60)
+                                 Index Cond: ((space_id = sa.space_id) AND (starts_at >= '2026-09-20 17:00:00+00'::timestamp with time zone) AND (starts_at < '2026-12-14 17:00:00+00'::timestamp with time zone))
+                                 Heap Fetches: 0
+                                 Buffers: shared hit=244
+         SubPlan 1
+           ->  Aggregate  (cost=3.21..3.21 rows=1 width=8) (actual time=0.006..0.006 rows=1 loops=4)
+                 Buffers: shared hit=4
+                 ->  Seq Scan on space_amenity sa2  (cost=0.00..3.10 rows=42 width=0) (actual time=0.002..0.005 rows=42 loops=4)
+                       Filter: (amenity_id = a.amenity_id)
+                       Rows Removed by Filter: 126
+                       Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=7
+ Planning Time: 0.102 ms
+ Execution Time: 8.952 ms
+(46 rows)
+
+   run    
+----------
+ Q7 run 3
+(1 row)
+
+                                                                                                    QUERY PLAN                                                                                                     
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6449.32..6452.49 rows=1270 width=92) (actual time=8.647..8.648 rows=4 loops=1)
+   Sort Key: (round((sum(EXTRACT(epoch FROM (b.ends_at - b.starts_at))) / '3600'::numeric), 1)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=251
+   ->  GroupAggregate  (cost=10.51..6383.85 rows=1270 width=92) (actual time=5.081..8.647 rows=4 loops=1)
+         Group Key: a.amenity_id
+         Buffers: shared hit=251
+         ->  Incremental Sort  (cost=10.51..1780.23 rows=33223 width=56) (actual time=2.652..5.526 rows=34806 loops=1)
+               Sort Key: a.amenity_id, sa.space_id
+               Presorted Key: a.amenity_id
+               Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+               Pre-sorted Groups: 4  Sort Method: quicksort  Average Memory: 1087kB  Peak Memory: 1087kB
+               Buffers: shared hit=247
+               ->  Nested Loop  (cost=9.47..557.26 rows=33223 width=56) (actual time=0.019..3.226 rows=34806 loops=1)
+                     Buffers: shared hit=247
+                     ->  Merge Join  (cost=9.04..81.79 rows=168 width=40) (actual time=0.014..0.026 rows=168 loops=1)
+                           Merge Cond: (a.amenity_id = sa.amenity_id)
+                           Buffers: shared hit=3
+                           ->  Index Scan using amenity_pkey on amenity a  (cost=0.15..67.20 rows=1270 width=36) (actual time=0.001..0.001 rows=9 loops=1)
+                                 Buffers: shared hit=2
+                           ->  Sort  (cost=8.89..9.31 rows=168 width=8) (actual time=0.012..0.015 rows=168 loops=1)
+                                 Sort Key: sa.amenity_id
+                                 Sort Method: quicksort  Memory: 28kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on space_amenity sa  (cost=0.00..2.68 rows=168 width=8) (actual time=0.001..0.007 rows=168 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Memoize  (cost=0.42..5.08 rows=79 width=20) (actual time=0.001..0.011 rows=207 loops=168)
+                           Cache Key: sa.space_id
+                           Cache Mode: logical
+                           Hits: 108  Misses: 60  Evictions: 0  Overflows: 0  Memory Usage: 657kB
+                           Buffers: shared hit=244
+                           ->  Index Only Scan using booking_space_time_confirmed on booking b  (cost=0.41..5.07 rows=79 width=20) (actual time=0.002..0.010 rows=214 loops=60)
+                                 Index Cond: ((space_id = sa.space_id) AND (starts_at >= '2026-09-20 17:00:00+00'::timestamp with time zone) AND (starts_at < '2026-12-14 17:00:00+00'::timestamp with time zone))
+                                 Heap Fetches: 0
+                                 Buffers: shared hit=244
+         SubPlan 1
+           ->  Aggregate  (cost=3.21..3.21 rows=1 width=8) (actual time=0.006..0.006 rows=1 loops=4)
+                 Buffers: shared hit=4
+                 ->  Seq Scan on space_amenity sa2  (cost=0.00..3.10 rows=42 width=0) (actual time=0.002..0.004 rows=42 loops=4)
+                       Filter: (amenity_id = a.amenity_id)
+                       Rows Removed by Filter: 126
+                       Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=7
+ Planning Time: 0.081 ms
+ Execution Time: 8.658 ms
+(46 rows)
+

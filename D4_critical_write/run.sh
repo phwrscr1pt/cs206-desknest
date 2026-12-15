@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# D4  Runs the critical write from two sessions at the same time, four times over.
+# D4  Runs the critical write from two sessions at the same time: tests 1 and 2. Test 3 is one
+# session, as is test 0. Tests 4 and 5 are about deadlock. Test 5 needs
+# pgbench and is skipped when it is not installed.
 # Re-run it with:  bash run.sh > two-session-test.out.txt 2>&1
 # It needs psql and a Postgres it may create a database called d4 in. It touches nothing else.
 set -u
@@ -26,6 +28,15 @@ echo " D4  the critical write under concurrency"
 echo " $(psql -At -d postgres -c 'SELECT version()')"
 echo " Fixture: 2 meeting rooms at 10 credits an hour, Acme Co holding exactly 20 credits."
 echo "=============================================================================="
+
+# ------------------------------------------------- 0. the branch, before any race
+echo
+echo "### TEST 0  One session. An individual member (company_id IS NULL) pays by card, so the"
+echo "### WHERE clause in the write must leave them no debit row and no balance change."
+reset_db
+psql -d d4 -v space=1 -v member=3 -v starts='2026-12-18 09:00+07' -v ends='2026-12-18 10:00+07' -v hold=0 -f "$HERE/session-a.sql" 2>&1 | sed 's/^/  /'
+echo "  --- must read 1 booking, 0 debits, and the balance untouched at 20:"
+state | sed 's/^/  /'
 
 # ---------------------------------------------------------------- 1. the room
 echo
@@ -75,6 +86,25 @@ psql -d d4 -f "$HERE/test4-deadlock-b.sql" 2>&1 | sed 's/^/  /' &
 wait
 echo "  --- after both sessions finished:"
 state | sed 's/^/  /'
+
+# ------------------------------------------------- 5. deadlock, without two rooms
+echo
+echo "### TEST 5  And can two PLAIN single-booking writes deadlock, with no multi-room transaction?"
+echo "### D4-critical-write.md first said no. Postgres writes the index entry before it runs the"
+echo "### exclusion check, so two sessions can each wait on the other inside that window. It is a"
+echo "### race, so this one hammers instead of staging the interleaving with pg_sleep."
+if command -v pgbench > /dev/null; then
+    reset_db
+    psql -q -d d4 -c "INSERT INTO credit_transaction (company_id, kind, delta) VALUES (1, 'top_up', 1000000)" > /dev/null
+    psql -q -d d4 -v ON_ERROR_STOP=1 -f "$HERE/test5-deadlock-race.sql"
+    echo "  deadlocks before: $(psql -At -d d4 -c "SELECT deadlocks FROM pg_stat_database WHERE datname = 'd4'")"
+    pgbench -d d4 -f "$HERE/test5-pgbench.sql" -c 12 -j 6 -T 20 -n 2>&1 | grep -E "actually processed|^tps" | sed 's/^/  /'
+    echo "  deadlocks after:  $(psql -At -d d4 -c "SELECT deadlocks FROM pg_stat_database WHERE datname = 'd4'")"
+    echo "  bookings that survived, of 30 slots: $(psql -At -d d4 -c "SELECT count(*) FROM booking WHERE starts_at >= timestamptz '2029-01-01 00:00+07'")"
+    echo "  (the 90-minute bookings overlap their neighbours, so about half the slots can ever be taken)"
+else
+    echo "  SKIPPED: pgbench is not installed."
+fi
 
 dropdb --if-exists d4 2>/dev/null
 echo

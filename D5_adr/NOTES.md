@@ -39,9 +39,14 @@ In DeskNest, every `INSERT INTO credit_transaction` fires `credit_tx_apply`, whi
 end of the transaction. Two bookings by the same company therefore queue, which is what we want and what
 D4 has to show. It is not a deadlock: both transactions wait on the same single row, so there is no cycle.
 
-No operation in this schema locks two `company` rows, so the wallet deadlock has no shape to take here.
-It would appear the moment we added a transfer of credits between two companies, and the fix would be the
-one from the lab: order the two companies by `company_id` and lock them in that order.
+No operation in this schema locks two `company` rows, so the wallet deadlock has no shape to take on the
+`company` table. It would appear there the day we let one company transfer credits to another, and the fix
+would be the lab's: order the two companies by `company_id` and lock them in that order.
+
+Corrected after measuring (D4 tests 4 and 5): a deadlock does happen here, on the booking side rather than
+the credit side. Postgres writes a booking's index entry before it runs the exclusion check, so two sessions
+inserting overlapping bookings into one room can each end up waiting on the other inside that window. Test 5
+measured 25 of them in 5,427 attempts. The consequence for the application is a retry on SQLSTATE 40P01.
 
 ## Still to decide for the ADR
 

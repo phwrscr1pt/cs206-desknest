@@ -36,12 +36,21 @@ customer id, so no cycle can form.
 
 In DeskNest: every insert into `credit_transaction` makes the trigger run
 `UPDATE company SET credit_balance = ...`, which locks one `company` row until the transaction ends. Two
-bookings by the same company queue on that row, and that waiting is what makes the balance correct. It is
-not a deadlock, because both transactions wait on the same single row and a cycle needs two.
+bookings by the same company queue on that row, and that waiting is what makes the balance correct. That
+part is not a deadlock, because both transactions wait on the same single row and a cycle needs two.
 
-> "No operation we have locks two company rows, so this deadlock cannot form in our schema. It would the
-> day we let one company transfer credits to another, and then we would lock the two companies in
-> company_id order, the way the session 5 lab did."
+But we do have one, and we found it by measuring rather than reasoning. It is on the booking side:
+Postgres writes a new booking's index entry before it runs the exclusion check, so two sessions inserting
+overlapping bookings into the same room can each end up waiting on the other inside that window. D4's
+test 5 measured 25 deadlocks in 5,427 attempts.
+
+> "Yes, and we have one. Two people booking the same room at the same instant can deadlock inside the
+> exclusion check, because Postgres writes the index entry before it checks it. Postgres kills one of them,
+> the room still ends with one booking, and our app has to retry on error 40P01."
+
+**If she asks what you would change:** *"Nothing in the schema. It is the client that has to retry, and a
+feature that books several rooms at once should insert them in space_id order, the way the session 5 lab
+locked rows in customer id order."*
 
 ## Index
 

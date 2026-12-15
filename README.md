@@ -13,7 +13,7 @@ room has different equipment.
 | D1 Requirements | `D1_requirements/` | written for Checkpoint 1 (Mon 14 Dec); 5 assumptions to confirm with the lecturer |
 | D2 Schema | `D2_schema/` | written; **the PNG is still the first draft's picture**: paste the DBML into dbdiagram.io and export again |
 | D3 Data and queries | `D3_data_queries/` | done: `seed.sql` (46,553 bookings over 91 days), `checks.sql`, `queries.sql` (the 8 questions, each with a second query that checks it), `indexes.sql`, `explain.sql`, `D3-performance.md`, and a recorded run beside each script |
-| D4 Critical write | `D4_critical_write/` | done: `critical-write.sql` is the operation, `run.sh` runs it from two sessions at once four times, `two-session-test.out.txt` is the recorded run, `D4-critical-write.md` reads it |
+| D4 Critical write | `D4_critical_write/` | done: `critical-write.sql` is the operation, `run.sh` runs five tests, two of them from two sessions at once, `two-session-test.out.txt` is the recorded run, `D4-critical-write.md` reads it |
 | D5 ADR | `D5_adr/` | `D5-adr.md`: ADR-1 keeps door and Wi-Fi events in Postgres and says when to partition, ADR-2 is the amenity tables. `table-sizes.sql` is where its sizes come from. `S12-workshop.md` is the Checkpoint 2 record: the AI objections and what changed. Still to do: name who fixes it, decide on PITR, cut to two pages, another team's review |
 | D6 AI log | `D6_ai_log/` | 8 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
 | D7 Slides | `D7_slides/` | not started |

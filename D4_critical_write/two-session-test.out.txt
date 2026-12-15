@@ -4,6 +4,35 @@
  Fixture: 2 meeting rooms at 10 credits an hour, Acme Co holding exactly 20 credits.
 ==============================================================================
 
+### TEST 0  One session. An individual member (company_id IS NULL) pays by card, so the
+### WHERE clause in the write must leave them no debit row and no balance change.
+   s |  pid  |      at      | doing  
+  ---+-------+--------------+--------
+   A | 72577 | 11:20:06.497 | begins
+  (1 row)
+  
+   s |  pid  |      at      |                   doing                   
+  ---+-------+--------------+-------------------------------------------
+   A | 72577 | 11:20:06.499 | wrote the booking, transaction still open
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+   s |  pid  |      at      |   doing   
+  ---+-------+--------------+-----------
+   A | 72577 | 11:20:06.499 | committed
+  (1 row)
+  
+  --- must read 1 booking, 0 debits, and the balance untouched at 20:
+   confirmed_bookings | acme_credits | ledger_sum | debits 
+  --------------------+--------------+------------+--------
+                    1 |           20 |         20 |      0
+  (1 row)
+  
+
 ### TEST 1  Two members ask for the same room at overlapping times.
 ### Each booking is 1 hour, so 10 credits: Acme can afford both. Only the room can refuse one.
    pg_sleep 
@@ -13,17 +42,17 @@
   
       s     |  pid  | wait_event_type |  wait_event   | waiting_on 
   ----------+-------+-----------------+---------------+------------
-   OBSERVER | 66263 | Lock            | transactionid | {66262}
+   OBSERVER | 72598 | Lock            | transactionid | {72596}
   (1 row)
   
    s |  pid  |      at      | doing  
   ---+-------+--------------+--------
-   A | 66262 | 10:48:26.983 | begins
+   A | 72596 | 11:20:06.692 | begins
   (1 row)
   
    s |  pid  |      at      |                   doing                   
   ---+-------+--------------+-------------------------------------------
-   A | 66262 | 10:48:26.986 | wrote the booking, transaction still open
+   A | 72596 | 11:20:06.694 | wrote the booking, transaction still open
   (1 row)
   
    pg_sleep 
@@ -33,7 +62,7 @@
   
    s |  pid  |      at      |   doing   
   ---+-------+--------------+-----------
-   A | 66262 | 10:48:29.988 | committed
+   A | 72596 | 11:20:09.696 | committed
   (1 row)
   
    pg_sleep 
@@ -43,7 +72,7 @@
   
    s |  pid  |      at      | doing  
   ---+-------+--------------+--------
-   B | 66263 | 10:48:27.985 | begins
+   B | 72598 | 11:20:07.694 | begins
   (1 row)
   
   psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:16: ERROR:  conflicting key value violates exclusion constraint "booking_no_overlap"
@@ -51,7 +80,7 @@
   psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:17: ERROR:  current transaction is aborted, commands ignored until end of transaction block
    s |  pid  |      at      |   doing   
   ---+-------+--------------+-----------
-   B | 66263 | 10:48:29.989 | committed
+   B | 72598 | 11:20:09.697 | committed
   (1 row)
   
   --- after both sessions finished:
@@ -70,17 +99,17 @@
   
       s     |  pid  | wait_event_type |  wait_event   | waiting_on 
   ----------+-------+-----------------+---------------+------------
-   OBSERVER | 66289 | Lock            | transactionid | {66291}
+   OBSERVER | 72627 | Lock            | transactionid | {72625}
   (1 row)
   
    s |  pid  |      at      | doing  
   ---+-------+--------------+--------
-   A | 66291 | 10:48:30.186 | begins
+   A | 72625 | 11:20:09.905 | begins
   (1 row)
   
    s |  pid  |      at      |                   doing                   
   ---+-------+--------------+-------------------------------------------
-   A | 66291 | 10:48:30.188 | wrote the booking, transaction still open
+   A | 72625 | 11:20:09.908 | wrote the booking, transaction still open
   (1 row)
   
    pg_sleep 
@@ -90,7 +119,7 @@
   
    s |  pid  |      at      |   doing   
   ---+-------+--------------+-----------
-   A | 66291 | 10:48:33.191 | committed
+   A | 72625 | 11:20:12.911 | committed
   (1 row)
   
    pg_sleep 
@@ -100,17 +129,17 @@
   
    s |  pid  |      at      | doing  
   ---+-------+--------------+--------
-   B | 66289 | 10:48:31.187 | begins
+   B | 72627 | 11:20:10.908 | begins
   (1 row)
   
   psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:16: ERROR:  new row for relation "company" violates check constraint "company_credit_balance_check"
-  DETAIL:  Failing row contains (1, Acme Co, -20, 2026-12-15 10:48:30.168174+07).
+  DETAIL:  Failing row contains (1, Acme Co, -20, 2026-12-15 11:20:09.886756+07).
   CONTEXT:  SQL statement "UPDATE company SET credit_balance = credit_balance + NEW.delta WHERE company_id = NEW.company_id"
   PL/pgSQL function credit_tx_apply() line 3 at SQL statement
   psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:17: ERROR:  current transaction is aborted, commands ignored until end of transaction block
    s |  pid  |      at      |   doing   
   ---+-------+--------------+-----------
-   B | 66289 | 10:48:33.192 | committed
+   B | 72627 | 11:20:12.912 | committed
   (1 row)
   
   --- after both sessions finished:
@@ -129,7 +158,7 @@
   
   BEGIN
   psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/test3-rollback.sql:14: ERROR:  new row for relation "company" violates check constraint "company_credit_balance_check"
-  DETAIL:  Failing row contains (1, Acme Co, -10, 2026-12-15 10:48:33.374664+07).
+  DETAIL:  Failing row contains (1, Acme Co, -10, 2026-12-15 11:20:13.098434+07).
   CONTEXT:  SQL statement "UPDATE company SET credit_balance = credit_balance + NEW.delta WHERE company_id = NEW.company_id"
   PL/pgSQL function credit_tx_apply() line 3 at SQL statement
   ROLLBACK
@@ -151,7 +180,7 @@
   INSERT 0 1
    s |  pid  |      at      |            doing             
   ---+-------+--------------+------------------------------
-   A | 66334 | 10:48:33.612 | has Room 8A, now asks for 8B
+   A | 72670 | 11:20:13.346 | has Room 8A, now asks for 8B
   (1 row)
   
    pg_sleep 
@@ -160,21 +189,21 @@
   (1 row)
   
   psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/test4-deadlock-a.sql:8: ERROR:  deadlock detected
-  DETAIL:  Process 66334 waits for ShareLock on transaction 1681; blocked by process 66333.
-  Process 66333 waits for ShareLock on transaction 1682; blocked by process 66334.
+  DETAIL:  Process 72670 waits for ShareLock on transaction 31114; blocked by process 72671.
+  Process 72671 waits for ShareLock on transaction 31113; blocked by process 72670.
   HINT:  See server log for query details.
   CONTEXT:  while checking exclusion constraint on tuple (0,1) in relation "booking"
   ROLLBACK
    s |  pid  |      at      |     doing      
   ---+-------+--------------+----------------
-   A | 66334 | 10:48:35.617 | committed both
+   A | 72670 | 11:20:15.349 | committed both
   (1 row)
   
   BEGIN
   INSERT 0 1
    s |  pid  |      at      |            doing             
   ---+-------+--------------+------------------------------
-   B | 66333 | 10:48:33.612 | has Room 8B, now asks for 8A
+   B | 72671 | 11:20:13.346 | has Room 8B, now asks for 8A
   (1 row)
   
    pg_sleep 
@@ -184,9 +213,9 @@
   
   INSERT 0 1
   COMMIT
-   s |  pid  |      at      |     doing      
-  ---+-------+--------------+----------------
-   B | 66333 | 10:48:35.618 | committed both
+   s |  pid  |     at      |     doing      
+  ---+-------+-------------+----------------
+   B | 72671 | 11:20:15.35 | committed both
   (1 row)
   
   --- after both sessions finished:
@@ -195,6 +224,17 @@
                     2 |          220 |        220 |      0
   (1 row)
   
+
+### TEST 5  And can two PLAIN single-booking writes deadlock, with no multi-room transaction?
+### D4-critical-write.md first said no. Postgres writes the index entry before it runs the
+### exclusion check, so two sessions can each wait on the other inside that window. It is a
+### race, so this one hammers instead of staging the interleaving with pg_sleep.
+  deadlocks before: 0
+  number of transactions actually processed: 5311
+  tps = 250.684450 (without initial connection time)
+  deadlocks after:  29
+  bookings that survived, of 30 slots: 13
+  (the 90-minute bookings overlap their neighbours, so about half the slots can ever be taken)
 
 ==============================================================================
  done. Database d4 dropped.
