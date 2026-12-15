@@ -73,12 +73,12 @@
 </head>
 <body>
 <nav>
-  <a href="#open">เปิด</a><a href="#d1">D1</a><a href="#d2">D2</a><a href="#d3">D3</a><a href="#d4">D4</a><a href="#d5">D5</a><a href="#ask">ถามอาจารย์</a><a href="#gl">ศัพท์</a><a href="#note">จดกลับมา</a>
+  <a href="#open">เปิด</a><a href="#d1">D1</a><a href="#d2">D2</a><a href="#d3">D3</a><a href="#d4">D4</a><a href="#d5">D5</a><a href="#fri">ศุกร์ (D11–12)</a><a href="#ask">ถามอาจารย์</a><a href="#gl">ศัพท์</a><a href="#note">จดกลับมา</a>
 </nav>
 <main>
 
 <h1>DeskNest · คู่มือคุยกับอาจารย์</h1>
-<p class="sub">Checkpoint 2 (S12, อังคาร 15 ธ.ค.) · กรอบฟ้า 🗣 = ประโยคที่พูดได้เลย (ภาษาอังกฤษ) · ตัวเลขทุกตัวมาจากไฟล์ใน repo ณ <code>2b8e86b</code> (15 ธ.ค.) · ถ้าโดนถามสิ่งที่ไม่มีในหน้านี้ ดูหัวข้อ “ไม่รู้คำตอบ” ท้ายหน้า</p>
+<p class="sub">Checkpoint 2 (S12, อังคาร 15 ธ.ค.) · กรอบฟ้า 🗣 = ประโยคที่พูดได้เลย (ภาษาอังกฤษ) · ตัวเลขทุกตัวมาจากไฟล์ใน repo ณ <code>bd1060a</code> (15 ธ.ค.) · ส่วน “ศุกร์ (D11–12)” เตรียมสำหรับ defence วันศุกร์ จากคาบ S11–S12 · ถ้าโดนถามสิ่งที่ไม่มีในหน้านี้ ดูหัวข้อ “ไม่รู้คำตอบ” ท้ายหน้า</p>
 
 <section id="open">
   <h2>เปิดบทสนทนา (30 วินาที)</h2>
@@ -87,6 +87,7 @@
     <tr><th>Deliverable</th><th>สถานะ</th><th>ยังขาด</th></tr>
     <tr><td>D1 Requirements</td><td class="ok">เสร็จ</td><td>assumption 5 ข้อรออาจารย์ยืนยัน</td></tr>
     <tr><td>D2 Schema</td><td class="ok">เสร็จ · rule tests 24 PASS · รูปใหม่แล้ว</td><td>—</td></tr>
+    <tr><td>สิทธิ์ (role, RLS)</td><td class="todo">ยังไม่ครบ</td><td>มีแค่ RLS บน <code>booking</code> ในแบบฝึก <code>work/ai-pair-s11/</code> · อาจารย์จะถามวันศุกร์</td></tr>
     <tr><td>D3 Data + queries</td><td class="ok">เสร็จ · 8 คำถาม + query ตรวจ</td><td>—</td></tr>
     <tr><td>D4 Critical write</td><td class="ok">เสร็จ · 6 เทสต์ (0–5)</td><td>แอปต้อง retry เมื่อเจอ deadlock (40P01)</td></tr>
     <tr><td>D5 ADR</td><td class="todo">ร่าง</td><td>ยาวเกิน 2 หน้า · ยังไม่ได้แลกกับทีมอื่น</td></tr>
@@ -258,6 +259,66 @@
   <p class="src">ที่มา: D5_adr/D5-adr.md, S12-workshop.md, D3-performance.md</p>
 </section>
 
+<section id="fri">
+  <h2>Day 11–12: สิ่งที่อาจารย์บอกว่าจะถามวันศุกร์</h2>
+  <p class="th">ที่มา: <code>notes/DAY11.md</code> และ <code>notes/DAY12.md</code> ใน workspace CS206-Databases · transcript ทั้งสองวันยังไม่ผ่าน coverage gate จึงอ้างคำพูดตามที่ได้ยินในเทป</p>
+  <ul>
+    <li>“I will ask some questions on Friday … about the access on your database” (S11)</li>
+    <li>“Who can access and what? What tables, what rows … what should they see” (S11)</li>
+    <li>“A normal form for sure” · “just a simple query” · “everything regarding your project” (S11)</li>
+    <li>RPO และ RTO: “two numbers that I want to see in your final project … I will ask you” (S12)</li>
+    <li>“I will maybe ask you about your backup and migrations” (S12)</li>
+    <li>“We'll just check the diagram, then we'll take a look on your data” (S12)</li>
+    <li>ข้อมูลที่ AI สร้างแล้วมี bug “could cost you points” (S12)</li>
+  </ul>
+  <details open><summary>ถ้าถาม: “Who can access what in your database?”</summary>
+    <p class="say">Personal data lives in the member table: email and full name. The app connects as its own role, desknest_web, not as the owner. On booking we turned on row-level security. A member sees and cancels only their own bookings. The server sets the member id after login, as a session setting.</p><p class="tr">ข้อมูลส่วนตัวอยู่ในตาราง member คือ email กับชื่อเต็ม · แอปเชื่อมต่อด้วย role ของตัวเองชื่อ desknest_web ไม่ใช่ owner · ตาราง booking เปิด RLS แล้ว สมาชิกเห็นและยกเลิกได้เฉพาะ booking ของตัวเอง · server เป็นคนตั้ง member id หลัง login ผ่าน session setting (<code>app.member_id</code>) · ที่มา: <code>work/ai-pair-s11/3-fix-rls.sql</code></p><p class="say">One limit we know: the app role can still set any member id. Real isolation needs a login token that the app cannot fake.</p><p class="tr">ข้อจำกัดที่รู้อยู่แล้ว: role ของแอปยังตั้ง member id เป็นของใครก็ได้ ถ้าจะแยกกันจริงต้องใช้ login token ที่แอปปลอมไม่ได้ (D6 entry 4)</p>
+    <div class="warn">ยอมรับตรง ๆ และควรทำก่อนศุกร์: RLS ตอนนี้อยู่ในแบบฝึก AI pair ไม่ได้อยู่ใน D2 · ยังไม่มี role ของผู้ใช้อีก 4 กลุ่มใน D1 (company admin, location manager, finance, ระบบประตู/Wi-Fi) · ใบงาน Checkpoint 1 ข้อ 11 ก็ถามเรื่องนี้</div>
+  </details>
+  <details><summary>ถ้าถาม: “What is third normal form?”</summary>
+    <p class="say">Every column that is not part of the key depends on the key, the whole key, and nothing but the key. Our schema follows it, with one exception on purpose. We store the company's credit balance. A trigger keeps it equal to the ledger.</p><p class="tr">ทุกคอลัมน์ที่ไม่ใช่ key ต้องขึ้นกับ key ทั้งก้อน และไม่ขึ้นกับคอลัมน์อื่นที่ไม่ใช่ key · schema เราอยู่ใน 3NF ยกเว้นจุดเดียวที่ตั้งใจ คือเก็บยอดเครดิตของบริษัทไว้ แล้วให้ trigger คุมให้เท่ากับ ledger · คาบ S11 อาจารย์ถามข้อนี้สามทีม และบอกว่าเป็น “weak spot” ทุกทีมที่ตอบอ้อมไปมา ให้ตอบตรง ๆ แบบนี้</p>
+  </details>
+  <details><summary>ถ้าถาม: “Why this data type?”</summary>
+    <p class="say">Times are timestamptz, because we have three time zones. Money is numeric, never a float. Credits are whole numbers, so int. Names and emails are text. Postgres treats text and varchar the same way, and we had no length rule to enforce.</p><p class="tr">เวลาใช้ timestamptz เพราะมี 3 time zone · เงินใช้ numeric ไม่ใช้ float · เครดิตเป็นจำนวนเต็มจึงใช้ int · ชื่อกับ email ใช้ text · ใน Postgres text กับ varchar ทำงานแบบเดียวกัน และเราไม่มีกฎเรื่องความยาวที่ต้องบังคับ (เรื่อง text/varchar เป็นความรู้ทั่วไปจาก PostgreSQL manual §8.3 วันนี้ยังไม่ได้เช็กกับ canon) · ในคาบอาจารย์ถามทีมอื่นว่า “Why text everywhere instead of varchar?” และ “date หรือ timestamp” ซึ่งตอบว่าขึ้นกับธุรกิจ</p>
+  </details>
+  <details><summary>ถ้าถาม: “What are your RPO and RTO? Why is that OK for your business?”</summary>
+    <p class="say">We can lose at most one minute of data, and be back within four hours. One minute, because the credit balance must match the ledger. So every table must come back to the same moment. That needs point-in-time recovery. Today our plan only has daily backups, so the real number is up to 24 hours. We will pay for point-in-time recovery before real customers use it.</p><p class="tr">เสียข้อมูลได้มากสุด 1 นาที และต้องกลับมาภายใน 4 ชม. · 1 นาทีเพราะยอดเครดิตต้องตรงกับ ledger ทุกตารางจึงต้องกลับมาที่วินาทีเดียวกัน ซึ่งต้องใช้ PITR · แผนตอนนี้ backup วันละครั้ง ตามจริงเสียได้ถึง 24 ชม. · ทีมตัดสินใจซื้อ PITR ก่อนเปิดรับลูกค้าจริง (มาจาก ADR-1)</p>
+    <div class="warn"><b>ร่าง ทีมต้องตัดสินก่อนใช้:</b> ADR ยังไม่มีเหตุผลว่า “ทำไมธุรกิจรับได้” แต่ในคาบ S12 อาจารย์ขอไว้ชัดว่า “you have to argument … Just one sentence … Why did you decide that this is OK for your business?” ประโยคข้างล่างเป็นข้อเสนอของ Claude ข้อเท็จจริงในนั้นยังไม่มีใครยืนยัน โดยเฉพาะเรื่องที่ว่าคนที่อยู่ในตึกแล้วทำงานต่อได้</div>
+    <p class="say">Four hours is OK because nobody is in danger when a desk booking waits. A clinic is different: there, a surgery might wait. For us the cost is lost bookings, about a third of a day. Members who are already inside can keep working.</p><p class="tr">4 ชม. รับได้เพราะไม่มีใครตกอยู่ในอันตรายเมื่อการจองโต๊ะต้องรอ ต่างจากคลินิกที่อาจมีการผ่าตัดต้องรอ (ตัวอย่าง MediSlot ที่อาจารย์ยกในคาบ) · ความเสียหายของเราคือการจองที่หายไป ราว 1/3 ของวัน · คนที่อยู่ในตึกแล้วยังทำงานต่อได้ ข้อนี้เป็นสมมติฐาน ต้องยืนยันก่อน</p>
+  </details>
+  <details><summary>ถ้าถาม: “Tell me about backups and migrations.”</summary>
+    <p class="say">Backups: point-in-time recovery, a base backup plus the WAL. Once a month we restore to a test database and time it. Then our check script must show zero problems. Migrations: we change a live table in small steps. For a new NOT NULL column, we add it, fill it, then set NOT NULL. For a rename, we use expand and contract.</p><p class="tr">backup: PITR คือ backup ฐาน + WAL · ทุกเดือน restore ลงฐานทดสอบแล้วจับเวลาเทียบกับ 4 ชม. จากนั้นรัน checks.sql ทุกข้อต้องได้ 0 · migration: แก้ตารางที่ใช้งานอยู่ทีละขั้น · คอลัมน์ใหม่ที่เป็น NOT NULL ให้เพิ่มก่อน เติมข้อมูล แล้วค่อยตั้ง NOT NULL · การเปลี่ยนชื่อคอลัมน์ใช้ expand and contract (สองแบบนี้มาจาก S12)</p><p class="say">In class an AI wrote a migration for us. It ran with no error, but it was wrong twice. Its trigger never checked the 46,554 old bookings. And a change to opening hours could still break old bookings.</p><p class="tr">ในคาบ S12 ให้ AI เขียน migration (กฎว่า booking ต้องอยู่ในเวลาเปิดของสาขา) รันผ่านไม่มี error แต่ผิดสองจุด: trigger ไม่ได้ตรวจ booking เดิม 46,554 รายการ และแก้เวลาเปิดสาขาแล้ว booking เดิมหลุดกฎได้โดยไม่มีอะไรเตือน · แก้แล้วใน <code>work/ai-pair-s12/3-fixed-migration.sql</code> (D6 entry 6)</p>
+    <div class="warn">ยอมรับตรง ๆ: schema ยังเป็นไฟล์เดียว (<code>D2-schema.sql</code>) ไม่ได้แยกเป็นไฟล์ migration เรียงเลขแบบที่สไลด์ S12 แสดง (<code>001_…</code>, <code>002_…</code>)</div>
+  </details>
+  <details><summary>ถ้าถาม: “How do you know your generated data has no bugs?”</summary>
+    <p class="say">We did not trust it. Seven checks must read zero, and they do. Each of the 8 questions has a second query that checks it. Running it on a fresh server found a time zone bug, and we fixed it.</p><p class="tr">เราไม่ได้เชื่อข้อมูลที่ AI สร้างทันที: มี invariant 7 ข้อที่ต้องได้ 0 และได้ 0 จริง · ทุกคำถามมี query ตัวที่สองไว้ตรวจ · พอรันบนเซิร์ฟเวอร์ใหม่ก็เจอ bug เรื่อง time zone แล้วแก้ไป (D6 entry 9) · ก่อนหน้านั้นยังเจอ bug ที่ <code>::int</code> ปัดเศษด้วย (D6 entry 5) · ตรงกับที่อาจารย์ขอใน S12: “ask another model to give you queries to check the data”</p>
+  </details>
+  <details><summary>ถ้าให้เขียน query ง่าย ๆ สด (ไม่ใช้ AI)</summary>
+    <p class="th">ฝึกได้ที่หน้า <code>explain/D1-D2-explained.html</code> มีแบบฝึก “เขียนสด” พร้อมเฉลย · ถ้าติด อย่าเดา ให้พูดว่ากำลังคิดอะไรอยู่</p>
+    <p class="say">Let me think out loud. I need the member table, joined to booking, filtered by location.</p><p class="tr">ขอคิดดัง ๆ นะครับ ผมต้องใช้ตาราง member join กับ booking แล้วกรองตามสาขา · ใช้ประโยคนี้เริ่มก่อน แล้วค่อยเขียนทีละส่วน</p>
+  </details>
+  <h3>ระวัง: 4 เรื่องที่ในคาบอธิบายคลาดจากหลัก (ถ้าถาม ให้ตอบแบบนี้)</h3>
+  <details><summary>Password hash</summary>
+    <p class="say">A password hash is one-way. We never decrypt it. At login, we hash the typed password with the same salt and compare the two hashes.</p><p class="tr">hash เป็นทางเดียว ไม่มีการ decrypt · ตอน login จะ hash รหัสที่พิมพ์มาด้วย salt เดิม แล้วเทียบ hash สองตัว · ในคาบเรียก hash ว่า “encrypted text” และยอมรับคำตอบเรื่อง “decrypt แล้วเทียบ key” ซึ่งคลาด · สไลด์ S11 เองเขียนว่า “a slow hash (bcrypt)” · ที่มา: ความรู้ทั่วไป ยังไม่ได้เช็กกับ canon</p>
+  </details>
+  <details><summary>EXCLUDE และ btree_gist</summary>
+    <p class="say">EXCLUDE compares with the operator you choose. We use equals on the space and overlap on the time range. The btree_gist extension lets one GiST index handle the equals part.</p><p class="tr">EXCLUDE เทียบด้วยตัวดำเนินการที่เราเลือกเอง ของเราใช้ = กับ space และ && (ทับกัน) กับช่วงเวลา · btree_gist ทำให้ index GiST ตัวเดียวรองรับ = ได้ด้วย · ในคาบนักศึกษาคนหนึ่งพูดว่า “B3 is binary search” และ “EXCLUDE เทียบได้แค่ค่าเท่ากัน” ซึ่งผิด · ที่มา: PostgreSQL manual §8.17.10 และ Appendix F.8 จาก canon ใน <code>work/SOURCES-2026-12-14.md</code></p>
+  </details>
+  <details><summary>WAL ตอน commit</summary>
+    <p class="say">At commit, Postgres only has to flush the WAL to disk. The table files are written later. For point-in-time recovery, we keep copies of the WAL.</p><p class="tr">ตอน commit Postgres แค่ต้อง flush WAL ลง disk ส่วนไฟล์ตารางเขียนทีหลัง · ถ้าจะทำ PITR ต้องเก็บสำเนา WAL ไว้ · ในคาบบอกว่าตอน commit ข้อมูลถูกเขียนลงตารางแล้ว WAL ถูกลบจนว่าง ซึ่งไม่ตรงกับ canon · ที่มา: PostgreSQL manual §28.3 (คำตอบ NotebookLM ใน <code>CS206-Databases/sources/grounding/2026-12-15-wal/</code>)</p>
+  </details>
+  <details><summary>ALTER TABLE กับ transaction</summary>
+    <p class="say">In Postgres, ALTER TABLE can run inside a transaction. Steps roll back together only if they are in the same transaction.</p><p class="tr">ใน Postgres ALTER TABLE อยู่ใน transaction ได้ แต่หลาย step จะ rollback ไปด้วยกันก็ต่อเมื่ออยู่ใน transaction เดียวกัน เช่น มี BEGIN หรือเครื่องมือ migration ห่อไฟล์ไว้ทั้งไฟล์ · ในคาบบอกว่า “ไม่ต้องมี BEGIN ก็ rollback ด้วยกันเอง” ซึ่งไม่จริงในโหมด auto-commit แบบเดียวกับ demo DELETE ในคาบเดียวกัน · ที่มา: ความรู้ทั่วไป ยังไม่ได้เช็กกับ canon</p>
+  </details>
+  <h3>ทดสอบตัวเอง: exit ticket ของ S11–S12 (กดดูเฉลย)</h3>
+  <details><summary>S11 · GRANT กับ RLS policy ต่างกันยังไง</summary><p class="tr">GRANT กำหนดว่า role ใช้ตารางหรือคอลัมน์ไหนได้ ส่วน RLS policy กำหนดว่าในตารางนั้นเห็นแถวไหนบ้าง</p></details>
+  <details><summary>S11 · ทำไม <code>EXECUTE my_orders('4 OR 1=1')</code> ถึง error แทนที่จะคืนทุก order</summary><p class="tr">พารามิเตอร์ประกาศเป็น int ข้อความ “4 OR 1=1” จึงเป็นค่าที่แปลงเป็นตัวเลขไม่ได้ ไม่ถูกตีความเป็น SQL → invalid input syntax for type integer</p></details>
+  <details><summary>S11 · ตารางไหนเก็บข้อมูลส่วนตัว และ role ไหนอ่านได้</summary><p class="tr">ของเราคือ <code>member</code> (email, full_name) · desknest_web อ่าน booking ได้เฉพาะของตัวเองผ่าน RLS · role ของผู้ใช้กลุ่มอื่นยังไม่ได้ออกแบบ (ดูข้อแรกด้านบน)</p></details>
+  <details><summary>S12 · ทำไมเพิ่มคอลัมน์ NOT NULL ที่ไม่มี default ลงตารางที่มีข้อมูลแล้วไม่ได้</summary><p class="tr">แถวเดิมทุกแถวจะได้ค่า NULL ในคอลัมน์ใหม่ ซึ่งผิดกฎ NOT NULL ทันที → ต้องเพิ่ม เติมข้อมูล แล้วค่อยตั้ง NOT NULL</p></details>
+  <details><summary>S12 · expand and contract มี 4 ขั้นอะไรบ้าง</summary><p class="tr">1 expand: เพิ่มคอลัมน์ใหม่ข้างคอลัมน์เดิม · 2 write both: โค้ดใหม่เขียนทั้งสองคอลัมน์ และ backfill แถวเก่าทีละชุด · 3 switch reads: อ่านจากคอลัมน์ใหม่ แล้วเช็กว่าตัวเลขตรงกัน · 4 contract: ค่อยลบคอลัมน์เดิมใน migration ถัดไป</p></details>
+  <details><summary>S12 · ทำไม restore แล้วได้ 9,091 ไม่ใช่ 9,092 และช่องว่างนี้เรียกว่าอะไร</summary><p class="tr">review ที่เขียนหลัง backup เมื่อคืนหายไป ข้อมูลที่เสียได้นับจาก backup ล่าสุดคือ RPO</p></details>
+</section>
+
 <section id="ask">
   <h2>3 คำถามที่เราจะถามอาจารย์</h2>
   <ol>
@@ -291,6 +352,15 @@
     <dt>read replica</dt><dd>สำเนาของ database ที่ตามต้นฉบับอยู่เรื่อย ๆ ใช้รันรายงานโดยไม่แย่งเครื่องกับการจอง</dd>
     <dt>partition</dt><dd>แบ่งตารางใหญ่เป็นตารางย่อย เช่น รายเดือน · ลบข้อมูลเก่าได้ด้วยการ drop ทั้งเดือน</dd>
     <dt>JSONB · GIN</dt><dd>คอลัมน์เก็บ JSON ที่ query ได้ · GIN คือ index ที่ช่วยค้นว่ามี key หรือค่าที่ต้องการไหม เช่น <code>@&gt;</code></dd>
+    <dt>role · GRANT · REVOKE</dt><dd>role คือตัวตนที่ใช้เชื่อมต่อ database · GRANT ให้สิทธิ์ REVOKE เอาสิทธิ์คืน · role ที่ไม่มีสิทธิ์จะได้ error ไม่ใช่ผลว่าง</dd>
+    <dt>view</dt><dd>query ที่ตั้งชื่อเก็บไว้ ใช้เหมือนตาราง · ใช้ซ่อนคอลัมน์ส่วนตัวได้ โดยให้สิทธิ์ที่ view แทนตารางจริง</dd>
+    <dt>RLS policy</dt><dd>กฎที่ database เติมเป็น WHERE ให้ทุก query ของ role นั้น · ต้องสั่ง <code>ENABLE ROW LEVEL SECURITY</code> เอง ไม่เปิดให้โดยอัตโนมัติ</dd>
+    <dt>SQL injection · parameter</dt><dd>เอาข้อความของผู้ใช้ไปต่อเป็น SQL ผู้ใช้จึงเขียน SQL บางส่วนเองได้ · parameter ส่งค่าแยกจากตัว SQL จึงไม่ถูกตีความเป็นโค้ด</dd>
+    <dt>hash · salt · bcrypt</dt><dd>hash คือฟังก์ชันทางเดียว · salt คือค่าสุ่มต่อผู้ใช้ที่ผสมก่อน hash · bcrypt คือ hash ที่ตั้งใจให้ช้า ทำให้เดาสุ่มยาก</dd>
+    <dt>migration</dt><dd>ไฟล์ที่บันทึกการเปลี่ยน schema ทีละครั้ง เรียงเลขไว้ แล้วรันเหมือนกันทุกฐาน (laptop, test, prod)</dd>
+    <dt>expand and contract · backfill</dt><dd>เปลี่ยน schema โดยไม่หยุดแอป: เพิ่มของใหม่ → เขียนทั้งสองที่ → ย้ายการอ่าน → ลบของเก่า · backfill คือเติมข้อมูลให้แถวเก่า</dd>
+    <dt>auto-commit</dt><dd>ไม่มี BEGIN แต่ละคำสั่ง commit ทันทีที่รัน rollback ไม่ได้</dd>
+    <dt>pg_dump</dt><dd>ส่งออก database เป็นไฟล์คำสั่ง CREATE/INSERT ณ เวลาที่รัน · เสียข้อมูลได้นับจาก dump ครั้งล่าสุด</dd>
     <dt>Redis · DuckDB</dt><dd>Redis: เก็บข้อมูลใน RAM อ่านเร็วมาก ใช้เป็น cache · DuckDB: database แบบ column สำหรับงานวิเคราะห์ เหมาะกับการนับและรวมข้อมูลจำนวนมาก</dd>
   </dl>
 </section>
