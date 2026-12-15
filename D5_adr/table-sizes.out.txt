@@ -1,0 +1,34 @@
+SET
+              measured               
+-------------------------------------
+ the table sizes ADR-1 is sized from
+(1 row)
+
+     table_name     |  rows  | size_with_indexes | bytes_per_row 
+--------------------+--------+-------------------+---------------
+ access_event       | 174150 | 14 MB             |            83
+ booking            |  46553 | 9400 kB           |           206
+ credit_transaction |  39201 | 5544 kB           |           144
+ company            |    300 | 2240 kB           |          7645
+ payment            |  11621 | 1336 kB           |           117
+ member             |   4000 | 760 kB            |           194
+ space              |    510 | 184 kB            |           369
+ exchange_rate      |    321 | 56 kB             |           178
+ team_plan          |    300 | 56 kB             |           191
+ location           |      3 | 48 kB             |         16384
+ amenity            |      9 | 48 kB             |          5461
+ currency           |      4 | 32 kB             |          8192
+ location_amenity   |     10 | 24 kB             |          2457
+ space_amenity      |    168 | 24 kB             |           146
+(14 rows)
+
+ whole_database 
+----------------
+ 41 MB
+(1 row)
+
+      name      | setting | unit 
+----------------+---------+------
+ shared_buffers | 16384   | 8kB
+(1 row)
+

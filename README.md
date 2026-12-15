@@ -13,9 +13,9 @@ room has different equipment.
 | D1 Requirements | `D1_requirements/` | written for Checkpoint 1 (Mon 14 Dec); 5 assumptions to confirm with the lecturer |
 | D2 Schema | `D2_schema/` | written; **the PNG is still the first draft's picture**: paste the DBML into dbdiagram.io and export again |
 | D3 Data and queries | `D3_data_queries/` | done: `seed.sql` (46,553 bookings over 91 days), `checks.sql`, `queries.sql` (the 8 questions, each with a second query that checks it), `indexes.sql`, `explain.sql`, `D3-performance.md`, and a recorded run beside each script |
-| D4 Critical write | `D4_critical_write/` | not started |
-| D5 ADR | `D5_adr/` | not started (draft for Checkpoint 2, Tue 15 Dec) |
-| D6 AI log | `D6_ai_log/` | 5 entries, which is what the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
+| D4 Critical write | `D4_critical_write/` | done: `critical-write.sql` is the operation, `run.sh` runs it from two sessions at once four times, `two-session-test.out.txt` is the recorded run, `D4-critical-write.md` reads it |
+| D5 ADR | `D5_adr/` | `D5-adr.md`: ADR-1 keeps door and Wi-Fi events in Postgres and says when to partition, ADR-2 is the amenity tables. `table-sizes.sql` is where its sizes come from |
+| D6 AI log | `D6_ai_log/` | 6 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
 | D7 Slides | `D7_slides/` | not started |
 
 Everything is due **Thu 17 Dec, 17:00**; the defence is Fri 18 Dec.
@@ -39,6 +39,16 @@ psql -d desknest -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f D3_data_querie
 psql -d desknest -v ON_ERROR_STOP=1 -f D3_data_queries/checks.sql     # 7 invariants, all 0
 psql -d desknest -v ON_ERROR_STOP=1 -f D3_data_queries/indexes.sql    # the 2 indexes D3 keeps
 psql -d desknest -v ON_ERROR_STOP=1 -f D3_data_queries/queries.sql    # the 8 questions and their checks
+psql -d desknest -f D5_adr/table-sizes.sql                            # the sizes ADR-1 is sized from
+```
+
+## Run the critical write from two sessions at once
+
+This one makes its own database, called `d4`, and drops it again. It touches nothing else.
+
+```bash
+bash D4_critical_write/run.sh          # prints to the terminal
+bash D4_critical_write/run.sh > D4_critical_write/two-session-test.out.txt 2>&1
 ```
 
 The four D3 scripts are plain SQL with no psql backslash commands, so each also runs pasted into DBeaver.

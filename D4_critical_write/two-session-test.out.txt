@@ -1,0 +1,200 @@
+==============================================================================
+ D4  the critical write under concurrency
+ PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+ Fixture: 2 meeting rooms at 10 credits an hour, Acme Co holding exactly 20 credits.
+==============================================================================
+
+### TEST 1  Two members ask for the same room at overlapping times.
+### Each booking is 1 hour, so 10 credits: Acme can afford both. Only the room can refuse one.
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+      s     |  pid  | wait_event_type |  wait_event   | waiting_on 
+  ----------+-------+-----------------+---------------+------------
+   OBSERVER | 66263 | Lock            | transactionid | {66262}
+  (1 row)
+  
+   s |  pid  |      at      | doing  
+  ---+-------+--------------+--------
+   A | 66262 | 10:48:26.983 | begins
+  (1 row)
+  
+   s |  pid  |      at      |                   doing                   
+  ---+-------+--------------+-------------------------------------------
+   A | 66262 | 10:48:26.986 | wrote the booking, transaction still open
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+   s |  pid  |      at      |   doing   
+  ---+-------+--------------+-----------
+   A | 66262 | 10:48:29.988 | committed
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+   s |  pid  |      at      | doing  
+  ---+-------+--------------+--------
+   B | 66263 | 10:48:27.985 | begins
+  (1 row)
+  
+  psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:16: ERROR:  conflicting key value violates exclusion constraint "booking_no_overlap"
+  DETAIL:  Key (space_id, tstzrange(starts_at, ends_at, '[)'::text))=(1, ["2026-12-18 10:30:00+07","2026-12-18 11:30:00+07")) conflicts with existing key (space_id, tstzrange(starts_at, ends_at, '[)'::text))=(1, ["2026-12-18 10:00:00+07","2026-12-18 11:00:00+07")).
+  psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:17: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+   s |  pid  |      at      |   doing   
+  ---+-------+--------------+-----------
+   B | 66263 | 10:48:29.989 | committed
+  (1 row)
+  
+  --- after both sessions finished:
+   confirmed_bookings | acme_credits | ledger_sum | debits 
+  --------------------+--------------+------------+--------
+                    1 |           10 |         10 |      1
+  (1 row)
+  
+
+### TEST 2  Two members ask for DIFFERENT rooms, 2 hours each, so 20 credits each.
+### The room rule allows both. Acme has 20 credits, so only the balance can refuse one.
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+      s     |  pid  | wait_event_type |  wait_event   | waiting_on 
+  ----------+-------+-----------------+---------------+------------
+   OBSERVER | 66289 | Lock            | transactionid | {66291}
+  (1 row)
+  
+   s |  pid  |      at      | doing  
+  ---+-------+--------------+--------
+   A | 66291 | 10:48:30.186 | begins
+  (1 row)
+  
+   s |  pid  |      at      |                   doing                   
+  ---+-------+--------------+-------------------------------------------
+   A | 66291 | 10:48:30.188 | wrote the booking, transaction still open
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+   s |  pid  |      at      |   doing   
+  ---+-------+--------------+-----------
+   A | 66291 | 10:48:33.191 | committed
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+   s |  pid  |      at      | doing  
+  ---+-------+--------------+--------
+   B | 66289 | 10:48:31.187 | begins
+  (1 row)
+  
+  psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:16: ERROR:  new row for relation "company" violates check constraint "company_credit_balance_check"
+  DETAIL:  Failing row contains (1, Acme Co, -20, 2026-12-15 10:48:30.168174+07).
+  CONTEXT:  SQL statement "UPDATE company SET credit_balance = credit_balance + NEW.delta WHERE company_id = NEW.company_id"
+  PL/pgSQL function credit_tx_apply() line 3 at SQL statement
+  psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/session-b.sql:17: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+   s |  pid  |      at      |   doing   
+  ---+-------+--------------+-----------
+   B | 66289 | 10:48:33.192 | committed
+  (1 row)
+  
+  --- after both sessions finished:
+   confirmed_bookings | acme_credits | ledger_sum | debits 
+  --------------------+--------------+------------+--------
+                    1 |            0 |          0 |      1
+  (1 row)
+  
+
+### TEST 3  One session, free room, not enough credits. The point of the transaction:
+### the booking must roll back with the debit, or the room is held and never paid for.
+   when_  | credit_balance 
+  --------+----------------
+   before |             20
+  (1 row)
+  
+  BEGIN
+  psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/test3-rollback.sql:14: ERROR:  new row for relation "company" violates check constraint "company_credit_balance_check"
+  DETAIL:  Failing row contains (1, Acme Co, -10, 2026-12-15 10:48:33.374664+07).
+  CONTEXT:  SQL statement "UPDATE company SET credit_balance = credit_balance + NEW.delta WHERE company_id = NEW.company_id"
+  PL/pgSQL function credit_tx_apply() line 3 at SQL statement
+  ROLLBACK
+  --- the room must still be free, and the balance untouched:
+   confirmed_bookings | acme_credits | ledger_sum | debits 
+  --------------------+--------------+------------+--------
+                    0 |           20 |         20 |      0
+  (1 row)
+  
+   bookings_of_room_8a 
+  ---------------------
+                     0
+  (1 row)
+  
+
+### TEST 4  Can the wallet deadlock from session 5 happen here? Two sessions each book TWO
+### rooms in one transaction, in opposite order. Nothing in the app does this today.
+  BEGIN
+  INSERT 0 1
+   s |  pid  |      at      |            doing             
+  ---+-------+--------------+------------------------------
+   A | 66334 | 10:48:33.612 | has Room 8A, now asks for 8B
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+  psql:/Users/kung/HS/Year2/Module6/Exam/Final/D4_critical_write/test4-deadlock-a.sql:8: ERROR:  deadlock detected
+  DETAIL:  Process 66334 waits for ShareLock on transaction 1681; blocked by process 66333.
+  Process 66333 waits for ShareLock on transaction 1682; blocked by process 66334.
+  HINT:  See server log for query details.
+  CONTEXT:  while checking exclusion constraint on tuple (0,1) in relation "booking"
+  ROLLBACK
+   s |  pid  |      at      |     doing      
+  ---+-------+--------------+----------------
+   A | 66334 | 10:48:35.617 | committed both
+  (1 row)
+  
+  BEGIN
+  INSERT 0 1
+   s |  pid  |      at      |            doing             
+  ---+-------+--------------+------------------------------
+   B | 66333 | 10:48:33.612 | has Room 8B, now asks for 8A
+  (1 row)
+  
+   pg_sleep 
+  ----------
+   
+  (1 row)
+  
+  INSERT 0 1
+  COMMIT
+   s |  pid  |      at      |     doing      
+  ---+-------+--------------+----------------
+   B | 66333 | 10:48:35.618 | committed both
+  (1 row)
+  
+  --- after both sessions finished:
+   confirmed_bookings | acme_credits | ledger_sum | debits 
+  --------------------+--------------+------------+--------
+                    2 |          220 |        220 |      0
+  (1 row)
+  
+
+==============================================================================
+ done. Database d4 dropped.
