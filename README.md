@@ -16,7 +16,7 @@ room has different equipment.
 | D4 Critical write | `D4_critical_write/` | done: `critical-write.sql` is the operation, `run.sh` runs five tests, two of them from two sessions at once, `two-session-test.out.txt` is the recorded run, `D4-critical-write.md` reads it |
 | D5 ADR | `D5_adr/` | `D5-adr.md`: ADR-1 keeps door and Wi-Fi events in Postgres and says when to partition, ADR-2 is the amenity tables. `table-sizes.sql` and `q7-timing.sql` are where its numbers come from. `S12-workshop.md` is the Checkpoint 2 record: the AI objections and what changed. Still to do: cut to two pages, another team's review |
 | D6 AI log | `D6_ai_log/` | 9 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
-| D7 Slides | `D7_slides/` | not started |
+| D7 Slides | `D7_slides/` | `D7-slides.md`: 12 slides for the 15 minutes, every figure on them traced to the file named under the slide. `defence-notes.md` is the spoken answers to the questions she said she would ask |
 
 Everything is due **Thu 17 Dec, 17:00**; the defence is Fri 18 Dec.
 
