@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskNest · คู่มือคุยกับอาจารย์ (Checkpoint 2)</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1da;
+    --card: #ffffff; --say: #eef4ff; --say-line: #3b6fd8; --warn: #fff4e5; --warn-line: #d9822b;
+    --ok: #1f8a4c; --todo: #b5651d; --chip: #f1efe9; --code: #f3f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618; --fg: #ececee; --muted: #9a9aa2; --line: #2e2e33;
+      --card: #1f1f23; --say: #1c2638; --say-line: #6c9cff; --warn: #33261a; --warn-line: #e39b4f;
+      --ok: #4cc785; --todo: #e3a15c; --chip: #2a2a2f; --code: #2a2a2f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, "Sukhumvit Set", Thonburi, "Noto Sans Thai", system-ui, sans-serif;
+  }
+  nav {
+    position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+    display: flex; gap: .4rem; overflow-x: auto; padding: .55rem 1rem;
+  }
+  nav a {
+    flex: none; text-decoration: none; color: var(--fg); background: var(--chip);
+    padding: .25rem .7rem; border-radius: 999px; font-size: .9rem; font-weight: 600;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 1rem 1rem 4rem; }
+  h1 { font-size: 1.45rem; margin: .6rem 0 .2rem; }
+  h2 { font-size: 1.25rem; margin: 0 0 .4rem; scroll-margin-top: 3.5rem; }
+  h3 { font-size: .95rem; margin: 1rem 0 .35rem; color: var(--muted); text-transform: none; letter-spacing: .01em; }
+  .sub { color: var(--muted); margin: 0 0 1rem; font-size: .92rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; }
+  .say {
+    background: var(--say); border-left: 4px solid var(--say-line); border-radius: 8px;
+    padding: .6rem .8rem; margin: .5rem 0; font-size: 1.02rem;
+  }
+  .say::before { content: "🗣 "; }
+.tr { background: var(--chip); border-radius: 8px; padding: .45rem .7rem; margin: -.2rem 0 .6rem; font-size: .93rem; }
+  .tr::before { content: "แปลและอธิบาย · "; color: var(--muted); font-weight: 600; }
+  dl.gl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem .9rem; margin: .4rem 0; font-size: .93rem; }
+  dl.gl dt { font-weight: 700; }
+  dl.gl dd { margin: 0; }
+  @media (max-width: 560px) { dl.gl { grid-template-columns: 1fr; } dl.gl dd { margin-bottom: .4rem; } }
+  figure.erd { margin: .6rem 0; }
+  figure.erd img { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fbfbfb; }
+  figure.erd figcaption { color: var(--muted); font-size: .85rem; margin-top: .25rem; }
+  .th { color: var(--muted); font-size: .9rem; margin: .15rem 0 .5rem; }
+  .warn { background: var(--warn); border-left: 4px solid var(--warn-line); border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; }
+  .nums { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
+  .nums span { background: var(--chip); border-radius: 8px; padding: .2rem .55rem; font-size: .9rem; }
+  .nums b { font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .4rem 0; }
+  th, td { text-align: left; padding: .35rem .45rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .todo { color: var(--todo); font-weight: 700; }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: .45rem .7rem; margin: .45rem 0; }
+  details[open] { padding-bottom: .7rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  summary::marker { color: var(--muted); }
+  code { background: var(--code); border-radius: 5px; padding: .05rem .3rem; font-size: .88em; }
+  ul { margin: .3rem 0; padding-left: 1.2rem; }
+  li { margin: .15rem 0; }
+  .src { color: var(--muted); font-size: .8rem; }
+  @media print { nav { display: none; } section { break-inside: avoid; } details { border: none; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#open">เปิด</a><a href="#d1">D1</a><a href="#d2">D2</a><a href="#d3">D3</a><a href="#d4">D4</a><a href="#d5">D5</a><a href="#ask">ถามอาจารย์</a><a href="#gl">ศัพท์</a><a href="#note">จดกลับมา</a>
+</nav>
+<main>
+
+<h1>DeskNest · คู่มือคุยกับอาจารย์</h1>
+<p class="sub">Checkpoint 2 (S12, อังคาร 15 ธ.ค.) · กรอบฟ้า 🗣 = ประโยคที่พูดได้เลย (ภาษาอังกฤษ) · ตัวเลขทุกตัวมาจากไฟล์ใน repo ณ <code>2b8e86b</code> (15 ธ.ค.) · ถ้าโดนถามสิ่งที่ไม่มีในหน้านี้ ดูหัวข้อ “ไม่รู้คำตอบ” ท้ายหน้า</p>
+
+<section id="open">
+  <h2>เปิดบทสนทนา (30 วินาที)</h2>
+  <p class="say">Our project is DeskNest, Case 7. It is co-working spaces in Bangkok, Singapore and Barcelona. People rent desks and rooms by the hour. Companies buy credits for their team. Doors and Wi-Fi log every entry. D1 to D4 are done and tested. D5 is a draft. We checked it with AI and fixed it. Today we want your feedback on the ADR. We also have three questions.</p><p class="tr">DeskNest คือเคส 7: co-working 3 เมือง เช่ารายชั่วโมง มีแพ็กเครดิตของบริษัท และ log ประตู/Wi-Fi · D1–D4 เสร็จและทดสอบแล้ว · D5 เป็นร่างที่ให้ AI ค้านแล้วแก้ตามแล้ว · วันนี้ขอ feedback เรื่อง ADR และมีคำถาม 3 ข้อ</p>
+  <table>
+    <tr><th>Deliverable</th><th>สถานะ</th><th>ยังขาด</th></tr>
+    <tr><td>D1 Requirements</td><td class="ok">เสร็จ</td><td>assumption 5 ข้อรออาจารย์ยืนยัน</td></tr>
+    <tr><td>D2 Schema</td><td class="ok">เสร็จ · rule tests 24 PASS · รูปใหม่แล้ว</td><td>—</td></tr>
+    <tr><td>D3 Data + queries</td><td class="ok">เสร็จ · 8 คำถาม + query ตรวจ</td><td>—</td></tr>
+    <tr><td>D4 Critical write</td><td class="ok">เสร็จ · 6 เทสต์ (0–5)</td><td>แอปต้อง retry เมื่อเจอ deadlock (40P01)</td></tr>
+    <tr><td>D5 ADR</td><td class="todo">ร่าง</td><td>ยาวเกิน 2 หน้า · ยังไม่ได้แลกกับทีมอื่น</td></tr>
+    <tr><td>D6 AI log</td><td class="ok">9 entries</td><td>entry 1 รอ feedback ของ Checkpoint 1</td></tr>
+    <tr><td>D7 Slides</td><td class="ok">ร่าง 12 สไลด์</td><td><code>D7-slides.md</code> · คำตอบพูดอยู่ใน <code>defence-notes.md</code></td></tr>
+  </table>
+</section>
+
+<section id="d1">
+  <h2>D1 · Requirements</h2>
+  <p class="say">We have five users: members, company admins, location managers, finance, and the door and Wi-Fi system. Two answers must always be exact and live: which rooms are free, and how many credits a company has. Reports can be one day old.</p><p class="tr">ผู้ใช้มี 5 กลุ่ม: สมาชิก, แอดมินบริษัท, ผู้จัดการสาขา, ฝ่ายการเงิน และตัวระบบประตู/Wi-Fi เอง (เป็นเครื่อง ไม่ใช่คน) · คำตอบที่ต้องแม่นแบบ real time มีสองอย่าง คือห้องว่าง (Q1) กับยอดเครดิตบริษัท (Q2) · ส่วนรายงานช้าได้ถึง 1 วัน · สองข้อนี้คือที่มาของการตัดสินใจใน D5 ทั้งหมด</p>
+  <h3>ตัวเลขที่ต้องจำ</h3>
+  <div class="nums">
+    <span>3 เมือง · <b>510</b> spaces (3 × (20 ห้องประชุม + 150 โต๊ะ))</span>
+    <span><b>4,000</b> members (~300 บริษัท + ~1,000 รายบุคคล)</span>
+    <span>bookings <b>~1,500/วัน</b> = เพดานวันที่ยุ่งที่สุด</span>
+    <span>door + Wi-Fi <b>~12,000/วัน</b> → <b>4.4 M/ปี</b></span>
+    <span>อ่าน peak <b>~0.5/s</b> ออกแบบไว้ <b>10/s</b></span>
+    <span>เขียน peak <b>&lt; 10/s</b></span>
+  </div>
+  <h3>สิ่งที่ห้ามเกิดเด็ดขาด (D1 §6)</h3>
+  <ul>
+    <li>space ถูกจองซ้อน → <code>EXCLUDE</code> constraint</li>
+    <li>เครดิตบริษัทติดลบ → <code>CHECK (credit_balance &gt;= 0)</code> + trigger</li>
+    <li>แก้หรือลบรายการเครดิต → ledger แบบ append-only</li>
+    <li>คิดเงิน booking ซ้ำ → partial UNIQUE index 3 ตัว</li>
+  </ul>
+  <details><summary>ถ้าถาม: “Why 1,500 bookings a day?”</summary>
+    <p class="say">1,500 is our busiest day, not a normal day. 1,200 desk bookings on 450 desks is almost 3 bookings per desk. That fills 93% of the opening hours. That is too full. So our test data uses about 40%. That gives 512 bookings a day. We still plan the indexes and storage for 1,500.</p><p class="tr">1,500 คือเพดานของวันที่ยุ่งที่สุด ไม่ใช่วันปกติ · 1,200 การจองโต๊ะ ÷ 450 โต๊ะ = 2.7 ครั้งต่อโต๊ะ ถ้านั่งครั้งละ 3 ชม. ก็เต็ม 93% ของเวลาเปิด 12 ชม. ซึ่งไม่สมจริง · seed จึงใช้ความเต็มราว 40% ได้ 512 การจองต่อวัน · แต่ index กับพื้นที่เก็บข้อมูลออกแบบเผื่อเพดาน</p>
+  </details>
+  <details><summary>ถ้าถาม: “How do you define a no-show (Q4)?”</summary>
+    <p class="say">A no-show is a confirmed booking that has ended, but the member never came in. We look for a door or Wi-Fi event from that member, at that location. We look from 15 minutes before the start until the end. If there is none, it is a no-show.</p><p class="tr">no-show คือการจองที่ยืนยันแล้ว จบไปแล้ว แต่ไม่มี event ประตูหรือ Wi-Fi ของสมาชิกคนนั้น ที่สาขานั้น ตั้งแต่ 15 นาทีก่อนเริ่มจนถึงเวลาจบ · 15 นาทีเผื่อไว้สำหรับคนที่มาก่อนเวลา</p>
+  </details>
+  <div class="warn">ยอมรับตรง ๆ: assumption 5 ข้อยังไม่ได้รับการยืนยัน โดยเฉพาะข้อ 3 (นับรายได้ที่สาขาที่รับเงิน) → ถามในหัวข้อ “ถามอาจารย์”</div>
+  <p class="src">ที่มา: D1_requirements/D1-requirements.md §2, §5, §6, §7</p>
+</section>
+
+<section id="d2">
+  <h2>D2 · Schema</h2>
+  <p class="say">We have 14 tables in third normal form. There is one exception, and we chose it on purpose. We store each company's credit balance. A trigger updates it in the same transaction as each ledger row. So the balance always matches the ledger.</p><p class="tr">14 ตาราง อยู่ใน 3NF ยกเว้นจุดเดียวที่ตั้งใจ: เก็บยอดเครดิตของบริษัทเป็นคอลัมน์ แทนที่จะ SUM จาก ledger ทุกครั้ง แล้วให้ trigger ปรับยอดใน transaction เดียวกับแถว ledger ยอดจึงตรงกับ ledger เสมอ</p>
+  <figure class="erd">
+    <a href="../D2_schema/D2-schema.png" target="_blank"><img src="../D2_schema/D2-schema.png" alt="DeskNest schema: 14 tables"></a>
+    <figcaption>แผนผัง 14 ตารางจาก dbdiagram.io (15 ธ.ค.) · กดที่รูปเพื่อเปิดขนาดเต็ม</figcaption>
+  </figure>
+  <h3>ชี้ตรงไหนตอนอธิบาย (เรียงตามลำดับที่ควรพูด)</h3>
+  <ol>
+    <li><b>booking</b> (กลางขวา): ตารางหลัก มี <code>EXCLUDE</code> กันการจองซ้อน</li>
+    <li><b>company.credit_balance</b> กับ <b>credit_transaction</b> (ขวาบน): ยอดเครดิตกับ ledger ที่มี trigger คุมให้ตรงกัน</li>
+    <li><b>payment</b> (ขวา): partial UNIQUE กันการคิดเงินซ้ำ</li>
+    <li><b>access_event</b> (ขวาล่าง): ตารางใหญ่สุด ใช้ composite FK <code>(space_id, location_id)</code> ไปที่ <b>space</b></li>
+    <li><b>amenity → location_amenity / space_amenity</b> (บน): twist ของเคส (ADR-2)</li>
+  </ol>
+  <p class="say">Let me start in the middle, with booking. This is where the double-booking rule lives. Next to it is the credit ledger. A trigger keeps the company balance equal to it. Access events are the biggest table. The amenity tables at the top are our twist.</p><p class="tr">เริ่มจากตรงกลางที่ booking ตรงนี้คือที่อยู่ของกฎกันการจองซ้อน (EXCLUDE) · ข้าง ๆ คือ ledger เครดิตที่มี trigger คุมให้ยอดบริษัทตรงกับ ledger · access_event คือตารางที่ใหญ่ที่สุด · ตาราง amenity ด้านบนคือ twist ของเคสเรา</p>
+  <h3>ตัวเลขและจุดสำคัญ</h3>
+  <div class="nums">
+    <span><b>14</b> tables</span>
+    <span>rule tests <b>24 PASS</b> บน PostgreSQL 17.12 ฐานว่าง</span>
+    <span><code>EXCLUDE USING gist</code> on (space, time range)</span>
+    <span>ledger append-only</span>
+    <span>partial UNIQUE <b>3</b> ตัว</span>
+  </div>
+  <details><summary>ถ้าถาม: “Why EXCLUDE and not UNIQUE?”</summary>
+    <p class="say">UNIQUE only checks if two values are the same. A double booking is two time ranges that overlap. They are not the same, so UNIQUE cannot see it. EXCLUDE can. It refuses overlapping bookings for the same space. Back-to-back bookings are fine.</p><p class="tr">UNIQUE เช็กได้แค่ว่า “ค่าเท่ากันไหม” แต่การจองซ้อนคือ “ช่วงเวลาทับกัน” เช่น 10:00–11:00 กับ 10:30–11:30 ไม่เท่ากันแต่ทับกัน จึงต้องใช้ EXCLUDE กับตัวดำเนินการ <code>&amp;&amp;</code> (overlap) · ช่วงเวลาเป็นแบบครึ่งเปิด เลยจองต่อกันได้ (10–11 แล้ว 11–12 ไม่นับว่าทับ)</p>
+    <p class="th">ต้องมี extension <code>btree_gist</code> เพราะ constraint เดียวใช้ทั้ง <code>=</code> (space_id) และ <code>&amp;&amp;</code> (ช่วงเวลา) ส่วน <code>'[)'</code> คือช่วงที่รวมจุดเริ่มแต่ไม่รวมจุดจบ</p>
+  </details>
+  <details><summary>ถ้าถาม: “Why a trigger? Why store the balance at all?”</summary>
+    <p class="say">In session 5 you said: if the database can check a rule, let the database check it. A CHECK can only see one row. So we use a trigger. It changes the balance in the same transaction. If the balance goes below zero, everything rolls back.</p><p class="tr">คาบ 5 สอนว่า ถ้า database เช็กกฎได้ ให้ database เช็ก ไม่ใช่โค้ดแอป · CHECK มองได้แค่แถวเดียวในตารางเดียว จึงใช้ trigger ปรับยอดใน transaction เดียวกับแถว ledger · ถ้ายอดจะติดลบ CHECK จะล้ม แล้วทั้ง transaction ถูก rollback รวมถึงแถว ledger ด้วย</p>
+    <p class="th">ที่เก็บยอดไว้เพราะ Q2 และ Q6 อ่านยอดได้ทันทีโดยไม่ต้อง SUM ทั้ง ledger และมี query กระทบยอดที่ทดสอบแล้วว่าได้ 0 แถว</p>
+  </details>
+  <details><summary>ถ้าถาม: “Is there any redundancy?”</summary>
+    <p class="say">There are two small repeats, and we accept them. First, a location's currency comes from its country. We have only three locations, so a country table adds a join and no safety. Second, access_event keeps location_id, because building doors have no room. A foreign key makes sure the two values always agree.</p><p class="tr">มีข้อมูลซ้ำที่ยอมรับไว้ 2 จุด: (1) สกุลเงินของสาขาหาได้จากประเทศ แต่มีแค่ 3 สาขาที่ไม่เปลี่ยน การแยกตาราง country จะเพิ่ม join ในทุก query รายได้ โดยไม่ลดความเสี่ยงจริง (2) access_event เก็บ location_id แม้จะมี space อยู่แล้ว เพราะ event ประตูตึกไม่มีห้อง · composite foreign key บังคับไว้ ค่าทั้งสองจึงขัดกันไม่ได้</p>
+  </details>
+  <div class="warn">ยอมรับตรง ๆ: (1) <code>UPDATE company SET credit_balance</code> ตรง ๆ ทำให้ยอดไม่ตรงกับ ledger ได้ เราป้องกันด้วยการไม่ให้สิทธิ์ UPDATE กับ role ของแอป ไม่ได้ใช้ trigger · (2) ชื่อ amenity เป็น case-sensitive ใส่ 'projector' กับ 'Projector' ได้ทั้งคู่ (to-do: unique index บน <code>lower(name)</code>)</div>
+  <p class="src">ที่มา: D2_schema/D2-schema.sql, D2-normal-form.md, work/d2-rule-tests.out.txt</p>
+</section>
+
+<section id="d3">
+  <h2>D3 · Data and queries</h2>
+  <p class="say">Our test data is the same every time we build it. We don't use random(). Every value comes from a hash. The “today” date is fixed at 15 December. So anyone can rebuild it and get our results. Each of the 8 queries has a second query that checks it. These checks found two of our own mistakes.</p><p class="tr">seed ให้ผลเหมือนเดิมทุกครั้ง: ไม่มี random() ทุกค่าสุ่มมาจาก hash (md5) ของ key และวันอ้างอิง (as-of) ตายตัวที่ 15 ธ.ค. ใครรันก็ได้ข้อมูลและผลลัพธ์เหมือนที่เราอัดไว้ · ทุกคำถามมี query ตัวที่สองไว้ตรวจคำตอบ และตัวตรวจพวกนี้จับคำตอบผิดของเราเองได้ 2 ข้อ</p>
+  <h3>ตัวเลขที่ต้องจำ</h3>
+  <div class="nums">
+    <span><b>46,553</b> bookings / <b>91</b> วัน (21 ก.ย.–20 ธ.ค.)</span>
+    <span><b>174,150</b> access events</span>
+    <span><b>39,201</b> ledger rows · <b>11,621</b> payments</span>
+    <span>invariants <b>7</b> ข้อ = <b>0</b> ทุกข้อ</span>
+    <span>seed รัน ~<b>3 s</b></span>
+  </div>
+  <h3>Index (EXPLAIN ANALYZE ก่อน/หลัง)</h3>
+  <table>
+    <tr><th>Query</th><th>ทำอะไร</th><th>ผล</th></tr>
+    <tr><td>Q3 utilisation</td><td>covering + partial index</td><td>pages <b>2,924 → 90</b>, Index Only Scan, Heap Fetches 0</td></tr>
+    <tr><td>Q6 low credits</td><td>partial index</td><td><b>4.438 → 1.429 ms</b></td></tr>
+    <tr><td>Q1 free rooms</td><td>ไม่เพิ่ม index</td><td>ใช้ GiST ของ EXCLUDE อยู่แล้ว · <b>1.359 ms</b></td></tr>
+    <tr><td>Q4 no-shows</td><td>วัดแล้วไม่เก็บ</td><td>index <b>5,392 kB</b> บนตาราง 10 MB · planner ไม่ใช้เมื่อถามทั้งช่วงเวลา</td></tr>
+  </table>
+  <details><summary>ถ้าถาม: “How do you know your answers are right?”</summary>
+    <p class="say">Each check gets the same number in a different way. That is how we found two mistakes. Q6 mixed two dates, so it showed companies that were not really low on credits. Q3 started from bookings, so a room with no bookings disappeared. It should show 0%.</p><p class="tr">ทุก query มีตัวตรวจที่ได้ตัวเลขเดียวกันด้วยวิธีอื่น · ผิดข้อแรก Q6: เอายอดจาก ledger ทั้งหมด (รวมการจองหลังวัน as-of) ไปหารด้วยอัตราใช้จ่ายถึงวัน as-of จึงบอกว่าบริษัทใกล้หมดเครดิตทั้งที่ยังไม่หมด · ผิดข้อสอง Q3: เริ่มที่ FROM booking ห้องที่ไม่มีใครจองในสัปดาห์นั้นจึงหายไป แทนที่จะขึ้น 0%</p>
+  </details>
+  <details><summary>ถ้าถาม: “Q3's time barely changed. Why keep the index?”</summary>
+    <p class="say">Our whole database fits in memory, so reading pages is almost free. That is why the time hardly changed. But the pages read went from 2,924 to 90. That number matters when the table gets bigger than memory.</p><p class="tr">ทั้ง database อยู่ใน cache 128 MB หมดแล้ว page ที่ index ช่วยประหยัดจึงอ่านได้แทบฟรีอยู่แล้ว เวลาเลยแทบไม่ลด · แต่จำนวน page ที่ต้องแตะลดจาก 2,924 เหลือ 90 ซึ่งเป็นตัวเลขที่ยังมีความหมายเมื่อตารางโตจนใส่ cache ไม่หมด</p>
+  </details>
+  <details><summary>ถ้าขอ live demo: ใช้ query ไหน</summary>
+    <p class="th">Q1 (ห้องว่าง BKK Sukhumvit, 17 ธ.ค. 10:00–12:00) ตามด้วย check “free rooms whose booking touches the range at an endpoint” ซึ่งแสดงว่า booking ที่ชนกันแค่ที่ขอบเวลาไม่นับว่าซ้อน · หรือ Q5 รายได้: BCN 154,863 USD · SG 140,791 · BKK 131,181</p>
+  </details>
+  <div class="warn">ถ้าถามเรื่องที่ AI ทำพลาด (มีใน D6): (1) seed ใช้ <code>::int</code> ซึ่ง Postgres <i>ปัด</i> ไม่ได้ตัดทิ้ง ทำให้สัดส่วนจองต่างสาขาเป็น 7.3% แทน 10% แก้ด้วย <code>floor()</code> · (2) seed สร้างข้อมูลต่างกันตาม time zone ของ session ถ้ารันบน UTC ได้ 174,902 events แทน 174,150 แก้วันนี้ด้วย <code>SET TimeZone</code></div>
+  <p class="src">ที่มา: D3_data_queries/checks.out.txt, queries.out.txt, D3-performance.md, D6 entries 5, 9</p>
+</section>
+
+<section id="d4">
+  <h2>D4 · The critical write</h2>
+  <p class="say">The booking and the credit payment happen in one statement. First it adds the booking. Then it uses the new booking ID to take the credits. So there is never a booking without a payment. We don't lock anything by hand. The EXCLUDE rule and the CHECK rule do that work.</p><p class="tr">การจองกับการหักเครดิตอยู่ใน statement เดียว: CTE ที่ INSERT booking แล้วส่ง booking_id ต่อให้ INSERT หักเครดิตทันที จึงไม่มีจังหวะไหนที่มีการจองแต่ยังไม่จ่าย · เราไม่ได้ lock แถวเอง เพราะ EXCLUDE กับ CHECK ทำหน้าที่นี้อยู่แล้ว</p>
+  <h3>6 เทสต์ (fixture: 2 ห้อง, 10 เครดิต/ชม., Acme มี 20 เครดิต)</h3>
+  <table>
+    <tr><th>#</th><th>สถานการณ์</th><th>ผล</th></tr>
+    <tr><td>0</td><td>สมาชิกรายบุคคล (ไม่มีบริษัท) จ่ายด้วยบัตร</td><td>1 booking, <b>0</b> debit, เครดิตยัง 20</td></tr>
+    <tr><td>1</td><td>2 session: ห้องเดียวกัน เวลาซ้อน</td><td>B <b>รอ</b> แล้วถูก EXCLUDE ปฏิเสธ 1 ms หลัง A commit → 1 booking, 1 debit</td></tr>
+    <tr><td>2</td><td>2 session: คนละห้อง คนละ 20 เครดิต</td><td>B รอที่แถว company แล้ว CHECK ปฏิเสธยอด <b>−20</b> → ยอดเหลือ 0</td></tr>
+    <tr><td>3</td><td>1 session: ห้องว่าง แต่เครดิตไม่พอ (30 &gt; 20)</td><td>ROLLBACK → booking <b>0</b>, เครดิตยัง <b>20</b></td></tr>
+    <tr><td>4</td><td>2 session จอง 2 ห้องสลับลำดับ (insert booking ล้วน)</td><td><b>deadlock</b> ที่ exclusion constraint → ทางแก้: เรียงห้องตาม <code>space_id</code></td></tr>
+    <tr><td>5</td><td>12 client แย่ง 30 ช่องเวลาในห้องเดียว 20 วินาที (pgbench)</td><td><b>29 deadlock ใน 5,311 ครั้ง</b> (ราว 1 ใน 200) · ผลยังถูก: ห้องได้ booking เดียว · แอปต้อง retry เมื่อเจอ <code>40P01</code></td></tr>
+  </table>
+  <p class="th">เช้านี้ Claude รันเวอร์ชันก่อนหน้า (เทสต์ 1–4) ซ้ำบน PostgreSQL 17 ใหม่ ได้ end state ตรงกับที่อัดไว้ · เทสต์ 0 และ 5 Fay เพิ่มทีหลังและอัดผลไว้ Claude ยังไม่ได้รันซ้ำ</p>
+  <details><summary>ถ้าถาม: “Why not SELECT … FOR UPDATE?”</summary>
+    <p class="say">It adds one more thing we could forget, and it gives no extra safety. The database checks the constraints every time anyway.</p><p class="tr">ถ้าใส่ SELECT … FOR UPDATE จะเพิ่มจุดที่พลาดได้อีกจุด เช่น แอปลืม lock โดยไม่ได้การรับประกันเพิ่ม เพราะ constraint ถูกตรวจทุกครั้งอยู่แล้ว ไม่ว่าแอปจะ lock ก่อนหรือไม่</p>
+  </details>
+  <details><summary>ถ้าถาม: “Which isolation level?”</summary>
+    <p class="say">The default, READ COMMITTED. Our test does not change it. The safety comes from the constraints and the row lock, not from the isolation level.</p><p class="tr">ใช้ค่า default คือ READ COMMITTED และสคริปต์ทดสอบไม่ได้เปลี่ยน · ความปลอดภัยมาจาก constraint และการ lock แถว company ซึ่ง trigger ทำตอน UPDATE ยอด ไม่ได้มาจาก isolation level ที่เข้มกว่า</p>
+    <p class="th">ข้อนี้ยังไม่ได้เขียนไว้ใน D4 แต่ตรวจแล้วว่าไฟล์ใน D4_critical_write ไม่มีที่ไหนตั้ง isolation level</p>
+  </details>
+  <details><summary>ถ้าถาม: “Can it deadlock?”</summary>
+    <p class="say">Yes, but rarely. Postgres adds the new booking to the index first, and then checks the rule. If two sessions do this at the same moment, each one waits for the other. In test 5, 12 clients ran for 20 seconds. We got 29 deadlocks in 5,311 tries. That is about 1 in 200. The result is still correct. Postgres cancels one side, and the room has one booking. But the app must retry on error 40P01. Booking several rooms in one transaction can also deadlock. The fix is from the session 5 lab: add the rooms in order of space ID.</p><p class="tr">เกิดได้ แต่ไม่บ่อย · Postgres เขียน index entry ของ booking ใหม่ก่อน แล้วค่อยเช็กกฎ EXCLUDE · ถ้าสอง session ทำพร้อมกันพอดี ต่างฝ่ายจะเจอ entry ของอีกฝ่ายแล้วรอกันเป็นวงวน · เทสต์ 5 (12 client, 20 วินาที) เจอ 29 ครั้งใน 5,311 ครั้ง ราว 1 ใน 200 · ผลยังถูกต้อง เพราะ Postgres ยกเลิกฝั่งหนึ่ง ห้องจึงมี booking เดียว แต่แอปต้อง retry เมื่อเจอ error code 40P01 ไม่งั้นคนจองจะเจอ error ที่ลองใหม่ก็หาย · ส่วนการจองหลายห้องใน transaction เดียว (เทสต์ 4) แก้ด้วยการเรียงห้องตาม space_id ตาม lab คาบ 5</p>
+  </details>
+  <div class="warn">⚠️ ระวัง: ร่างแรกของเราเคยเขียนว่า “จองห้องเดียวเกิด deadlock ไม่ได้” ซึ่งผิด เทสต์ 5 พิสูจน์แล้วว่าเกิดได้ ตอนนี้แก้ทั้ง D4, NOTES.md และ defence-notes.md แล้ว ถ้าเจอโน้ตเก่าที่ยังเขียนแบบเดิม ให้ตอบตามกรอบด้านบน</div>
+  <p class="src">ที่มา: D4_critical_write/D4-critical-write.md, two-session-test.out.txt</p>
+</section>
+
+<section id="d5">
+  <h2>D5 · ADR (หัวข้อหลักของวันนี้)</h2>
+  <p class="say">Our first decision: keep everything in Postgres. That includes the door and Wi-Fi events and the reports. We compared it with Redis for free rooms and DuckDB for event reports. We write less than 10 rows a second. We add about 2 GB a year. One server can handle about 100 times more.</p><p class="tr">ADR-1 เก็บทุกอย่างใน Postgres รวม event ประตู/Wi-Fi และรายงาน · เทียบกับ Redis (เก็บสถานะห้องว่าง) และ DuckDB (วิเคราะห์ event) · peak เขียนไม่ถึง 10 ครั้งต่อวินาที ข้อมูลราว 2 GB ต่อปี ต่ำกว่าที่เซิร์ฟเวอร์เดียวรับไหวราว 100 เท่า (สไลด์ S10: “หลักพันครั้งต่อวินาที”, “หลายร้อย GB”)</p>
+  <h3>ทำไมไม่เลือกอีกสองทาง</h3>
+  <ul>
+    <li><b>Redis</b>: Q1 ต้องแม่นแบบ real time ถ้าใช้ cache อาจตอบว่า “ว่าง” ทั้งที่ EXCLUDE บอกว่าไม่ว่าง และที่โหลดออกแบบไว้ Q1 ใช้แค่ ≈ <b>14 ms ต่อวินาที</b> (10 × 1.359 ms) แทบไม่มีโหลดให้ย้าย</li>
+    <li><b>DuckDB</b>: ต้องมีระบบที่สองพร้อม job ก๊อปข้อมูลทุกคืน และ Q4 ต้อง join booking กับ event จึงต้องก๊อป <code>booking</code> ไปด้วย กลายเป็นความจริงสองชุดของตารางที่ critical write พึ่งพา · <b>ความสดไม่ใช่เหตุผล</b> เพราะ D1 ยอมให้รายงานช้าได้ 24 ชม. ก๊อปทุกคืนก็พอ</li>
+  </ul>
+  <h3>ตัวเลขที่ต้องจำ</h3>
+  <div class="nums">
+    <span>1 ปี: <b>2.2 GB</b> (สูตร workshop) / <b>0.55 GB</b> (วัดจริง)</span>
+    <span>access_event <b>83 B/แถว</b> รวม index</span>
+    <span>cache 128 MB → ไม่เกิน <b>1.62 M</b> events (~<b>135 วัน</b>) เป็นขอบบน เพราะ cache ใช้ร่วมกับตารางอื่น</span>
+    <span><b>RPO 1 นาที · RTO 4 ชม.</b></span>
+  </div>
+  <details><summary>ถ้าถาม: “Why not DuckDB for the events?”</summary>
+    <p class="say">DuckDB would need a copy of our booking table too, because Q4 joins bookings and events. Then we have two copies of the truth. And booking is the table our critical write depends on. Freshness is not the problem. Reports can be one day old, so a nightly copy would be fine.</p><p class="tr">DuckDB ต้องก๊อปตาราง booking ไปด้วย เพราะ Q4 join booking กับ event · จะกลายเป็นข้อมูลจริงสองชุด และ booking คือตารางที่ critical write พึ่งพา · ความสดไม่ใช่ปัญหา เพราะรายงานช้าได้ 1 วัน ก๊อปทุกคืนก็พอ · ระวังอย่าอ้างเรื่อง “front desk ต้องรู้ว่าใครอยู่ในตึกตอนนี้” เพราะ D1 ไม่มี requirement นี้ ร่างเก่าเคยใช้แล้วถูกตัดออก</p>
+  </details>
+  <details open><summary>ถ้าถาม: “What's your RPO and RTO, and how do you meet them?”</summary>
+    <p class="say">Our goal is: lose at most 1 minute of data, and be back within 4 hours. Why one minute? The credit balance must match the ledger. So all tables must come back to the same moment. Four hours is one third of our 12-hour day. For this we need point-in-time recovery. Our current plan makes only one backup a day. So today we could lose up to 24 hours. We decided to pay for point-in-time recovery before real customers use it. One lost day is about 1,500 bookings and 1,100 credit records. We cannot rebuild them.</p><p class="tr">RPO = เสียข้อมูลได้มากสุดกี่นาที · RTO = ระบบล่มได้นานสุดเท่าไร · RPO 1 นาที เพราะยอดเครดิตต้องเท่ากับผลรวม ledger การ restore จึงต้องได้ทุกตารางที่วินาทีเดียวกัน · RTO 4 ชม. = 1/3 ของวันทำการ 12 ชม. · ทำได้ด้วย PITR (backup ฐาน + WAL ที่บันทึกทุกการเปลี่ยนแปลง ย้อนไปวินาทีไหนก็ได้) · แผน managed ตอนนี้ backup วันละครั้ง ตามจริงจึงเสียได้ถึง 24 ชม. · ทีมตัดสินใจซื้อ PITR ก่อนเปิดรับจองจริง เพราะข้อมูลหายหนึ่งวัน = การจองราว 1,500 และรายการเครดิตราว 1,100 ที่สร้างกลับไม่ได้</p>
+  </details>
+  <details><summary>ถ้าถาม: “What would make you change your mind?”</summary>
+    <p class="say">We will look again if one of these happens. First: the free-room search gets slower than 50 milliseconds in the morning. Then we move reports to a copy of the database. When the event table passes 100 MB, we test the Q4 index again. At 50 million events, we split the table by month. We do the same if a weekly report takes more than 10 seconds. Then we think about DuckDB again. And if writes go over 1,000 a second.</p><p class="tr">จุดที่จะกลับมาทบทวน: (1) p95 ของ Q1 เกิน 50 ms ช่วงเช้า → ดูก่อนว่ามีรายงานรันอยู่ไหม แล้วย้ายรายงานไป read replica (2) ตาราง access_event ใหญ่เกิน 100 MB ซึ่งเป็นจุดที่เริ่มแย่ง cache 128 MB กับตารางอื่น → วัด index ของ Q4 ใหม่ (3) event ถึง 50 ล้าน หรือรายงานรายสัปดาห์ใช้เกิน 10 วินาที → แบ่ง partition รายเดือน แล้วพิจารณา DuckDB อีกรอบ (4) เขียนเกิน 1,000 ครั้งต่อวินาที คือ 100 เท่าของที่ออกแบบไว้</p>
+  </details>
+  <details><summary>ถ้าถาม: “What are the downsides?” / “Who fixes it?”</summary>
+    <p class="say">There are two downsides. Reports and bookings share one server, so we run reports outside 8:30 to 9:30. And one server can fail. Leo owns the backups and the monthly restore test. Fay owns the monitoring. After a restore, we run our check script. Every check must show zero.</p><p class="tr">ข้อเสียที่ยอมรับ: รายงานกับการจองใช้เซิร์ฟเวอร์เดียวกัน จึงรันรายงานนอกช่วง 8:30–9:30 · และมีเซิร์ฟเวอร์เดียว ถ้าล่มก็หยุดทั้งระบบ · คนรับผิดชอบ: Leo ดู backup และ restore test รายเดือน, Fay ดู monitoring · หลัง restore รัน checks.sql ทุกข้อต้องได้ 0</p>
+  </details>
+  <details><summary>ADR-2 (twist): “Why link tables and not JSONB for amenities?”</summary>
+    <p class="say">We have 9 amenities and 168 room-equipment rows. It is a small list that rarely changes. Q7 is only correct if every room points to the same list by ID. With JSONB, every room writes its own names. One typo becomes a new amenity.</p><p class="tr">amenity มี 9 อย่าง อุปกรณ์ในห้อง 168 แถว เป็นรายการเล็กและคงที่ · Q7 นับถูกก็ต่อเมื่อทุกห้องชี้ไปที่รายการใน catalog ด้วย id · ถ้าใช้ JSONB แต่ละห้องจะสะกดชื่ออุปกรณ์เอง พิมพ์ผิดทีเดียวก็กลายเป็น amenity ใหม่ใน Q7</p>
+    <p class="th">Q7 นับเฉพาะอุปกรณ์ในห้อง ส่วน amenity ระดับสาขา เช่น shower หรือ café ไม่มีข้อมูลการใช้ จึงแค่ list ไว้ (D1 assumption 5) · Q7 ใช้เวลา ~9 ms</p>
+  </details>
+  <div class="warn">ยอมรับตรง ๆ: (1) ร่างยาวประมาณ 2,100 คำ เกิน 1–2 หน้า จะตัดหลังได้ feedback วันนี้ · (2) ให้ AI ค้านแล้วสองรอบ (GPT 2 ตัว และ reviewer 5 ตัวของ Fay) แก้ตามที่ตรวจแล้วว่าจริง แต่ยังไม่ได้แลกให้ทีมอื่นตรวจ · (3) assumption ว่าระบบประตูเก็บ event ไว้ส่งทีหลังยังไม่มีใครยืนยัน</div>
+  <p class="src">ที่มา: D5_adr/D5-adr.md, S12-workshop.md, D3-performance.md</p>
+</section>
+
+<section id="ask">
+  <h2>3 คำถามที่เราจะถามอาจารย์</h2>
+  <ol>
+    <li><p class="say">If the database is down, can we assume the doors and Wi-Fi save their events and send them later?</p><p class="tr">ตอน database ล่ม เราสมมติได้ไหมว่าตัวควบคุมประตู/Wi-Fi เก็บ event ไว้ แล้วส่งมาใหม่ทีหลัง</p><p class="th">ADR ใช้ข้อนี้เป็นฐานของเรื่อง RPO ของ event</p></li>
+    <li><p class="say">Our first ADR is Postgres versus an analytics database. The amenity twist is our second ADR. Is that OK, or should the twist come first?</p><p class="tr">ADR-1 ของเราคือ Postgres เทียบกับ analytics store ส่วน twist เรื่อง amenity เป็น ADR-2 · ลำดับนี้ถูกไหม หรือควรให้ twist เป็น ADR-1</p><p class="th">ชีท workshop ยกตัวอย่าง “where the twist lives” เป็นข้อแรก</p></li>
+    <li><p class="say">What did you think of our D1 at Checkpoint 1? Especially assumption 3: we count money at the location that receives it.</p><p class="tr">feedback ของ D1 ตอน Checkpoint 1 คืออะไร โดยเฉพาะ assumption 3 ที่เรานับรายได้ให้สาขาที่รับเงิน</p><p class="th">D6 entry 1 ยังรอคำตอบข้อนี้อยู่</p></li>
+  </ol>
+</section>
+
+
+<section id="gl">
+  <h2>ศัพท์ที่อาจโดนถาม (อธิบายสั้น ๆ)</h2>
+  <dl class="gl">
+    <dt>3NF</dt><dd>ทุกคอลัมน์ที่ไม่ใช่ key ขึ้นกับ key ทั้งก้อน และไม่ขึ้นกับคอลัมน์อื่นที่ไม่ใช่ key (“the key, the whole key, and nothing but the key”)</dd>
+    <dt>EXCLUDE constraint</dt><dd>กฎที่ห้ามมีสองแถวที่ “ชนกัน” ตามตัวดำเนินการที่กำหนด ของเราคือ space เดียวกัน (<code>=</code>) และช่วงเวลาทับกัน (<code>&amp;&amp;</code>) · มันสร้าง index ชนิด GiST ขึ้นมาเอง ซึ่ง Q1 ใช้ค้นห้องว่างได้เลย</dd>
+    <dt>ช่วงครึ่งเปิด <code>[)</code></dt><dd>รวมเวลาเริ่ม ไม่รวมเวลาจบ ดังนั้น 10–11 กับ 11–12 ไม่ทับกัน</dd>
+    <dt>trigger</dt><dd>ฟังก์ชันที่ database รันเองทุกครั้งที่มี INSERT/UPDATE/DELETE · ของเรามีตัวปรับยอดเครดิต และตัวห้ามแก้หรือลบ ledger</dd>
+    <dt>ledger (append-only)</dt><dd>สมุดบัญชีที่เพิ่มได้อย่างเดียว ห้ามแก้ห้ามลบ ถ้าจะคืนเครดิตก็เพิ่มแถว refund แทน</dd>
+    <dt>transaction · rollback</dt><dd>กลุ่มคำสั่งที่สำเร็จทั้งหมดหรือไม่สำเร็จเลย · rollback คือยกเลิกทั้งกลุ่มเมื่อมีข้อใดล้ม</dd>
+    <dt>CTE (data-modifying)</dt><dd><code>WITH … AS (INSERT … RETURNING …)</code> ทำให้ INSERT หนึ่งส่งผลต่อให้ INSERT ถัดไปใน statement เดียวได้</dd>
+    <dt>row lock</dt><dd>เมื่อ transaction หนึ่ง UPDATE แถวไหน แถวนั้นถูกล็อกจนจบ transaction · อีก session ที่จะแก้แถวเดียวกันต้องรอ</dd>
+    <dt>isolation level · READ COMMITTED</dt><dd>กำหนดว่า transaction เห็นงานของ transaction อื่นแค่ไหน · READ COMMITTED (ค่า default ของ Postgres) เห็นเฉพาะที่ commit แล้ว</dd>
+    <dt>deadlock</dt><dd>สอง transaction ต่างถือของที่อีกฝ่ายรออยู่ เป็นวงวน · Postgres ตรวจเจอในราว 1 วินาที แล้วยกเลิกฝั่งหนึ่ง</dd>
+    <dt>partial index</dt><dd>index เฉพาะแถวที่ตรงเงื่อนไข <code>WHERE</code> เช่น เฉพาะ booking ที่ confirmed จึงเล็กกว่าและเร็วกว่า</dd>
+    <dt>covering index (<code>INCLUDE</code>)</dt><dd>ใส่คอลัมน์ที่ query ต้องการไว้ใน index ด้วย จะได้ไม่ต้องเปิดตาราง · ในแผนเห็นเป็น Index Only Scan, Heap Fetches: 0</dd>
+    <dt>EXPLAIN ANALYZE</dt><dd>สั่งรัน query จริงแล้วแสดงแผนการทำงาน พร้อมเวลาและจำนวน page ที่อ่าน (Buffers)</dd>
+    <dt>shared_buffers (cache)</dt><dd>หน่วยความจำที่ Postgres ใช้เก็บ page ที่อ่านบ่อย ของเราตั้งไว้ 128 MB</dd>
+    <dt>p95</dt><dd>95% ของคำขอเร็วกว่าค่านี้ · บอกประสบการณ์ของคนที่โชคร้ายได้ดีกว่าค่าเฉลี่ย</dd>
+    <dt>RPO · RTO</dt><dd>RPO: เสียข้อมูลได้มากสุดกี่นาที · RTO: ล่มได้นานสุดกี่ชั่วโมง</dd>
+    <dt>WAL · PITR</dt><dd>WAL คือ log ของทุกการเปลี่ยนแปลงใน Postgres · PITR = backup ฐาน + WAL เอามา replay ย้อนไปวินาทีไหนก็ได้</dd>
+    <dt>read replica</dt><dd>สำเนาของ database ที่ตามต้นฉบับอยู่เรื่อย ๆ ใช้รันรายงานโดยไม่แย่งเครื่องกับการจอง</dd>
+    <dt>partition</dt><dd>แบ่งตารางใหญ่เป็นตารางย่อย เช่น รายเดือน · ลบข้อมูลเก่าได้ด้วยการ drop ทั้งเดือน</dd>
+    <dt>JSONB · GIN</dt><dd>คอลัมน์เก็บ JSON ที่ query ได้ · GIN คือ index ที่ช่วยค้นว่ามี key หรือค่าที่ต้องการไหม เช่น <code>@&gt;</code></dd>
+    <dt>Redis · DuckDB</dt><dd>Redis: เก็บข้อมูลใน RAM อ่านเร็วมาก ใช้เป็น cache · DuckDB: database แบบ column สำหรับงานวิเคราะห์ เหมาะกับการนับและรวมข้อมูลจำนวนมาก</dd>
+  </dl>
+</section>
+
+<section id="note">
+  <h2>จดกลับมา (เพื่อเขียนลง S12-workshop.md ข้อ 4.2–4.3)</h2>
+  <ul>
+    <li>อาจารย์บอกอะไรเรื่อง ADR · ต้องแก้ตรงไหน</li>
+    <li>คำตอบ 3 คำถามด้านบน</li>
+    <li>ทีมที่แลก ADR ด้วย: checklist 8 ข้อ ข้อไหนไม่ผ่าน (โดยเฉพาะข้อ 8 ว่าอ่านเข้าใจใน 3 นาทีไหม)</li>
+  </ul>
+  <h3>ไม่รู้คำตอบ</h3>
+  <p class="say">We have not measured that yet. We would measure it like this: …</p><p class="tr">เรายังไม่ได้วัดเรื่องนั้น ถ้าจะวัดจะทำแบบนี้: …</p>
+  <p class="th">อย่าเดาตัวเลข ถ้าไม่มีในหน้านี้ ให้บอกว่าจะวัดยังไง ซึ่งตรงกับกฎของชีท “every claim has a number or a measurement”</p>
+</section>
+
+</main>
+</body>
+</html>

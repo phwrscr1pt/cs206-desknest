@@ -128,6 +128,8 @@ if png_fresh:
 else:
     picture = ("<div class='warn'><b>ภาพแผนผังยังไม่ได้อัปเดต</b> ภาพที่มีเป็นของร่างแรก จึงยังไม่ได้ใส่ไว้ตรงนี้ "
                "(วิธีอัปเดตอยู่ท้ายหน้า)</div>")
+# the to-do item only while the picture is stale
+png_todo = "" if png_fresh else '<li>export ภาพแผนผังใหม่: วาง <code>D2-schema.dbml</code> ลงใน dbdiagram.io แล้ว Export → PNG ทับ <code>D2-schema.png</code> จากนั้นรัน <code>python3 -I explain/build_explained.py</code> ภาพจะมาอยู่ในตอนที่ 2</li>'
 
 # ============================================================ head
 head = f"""<!DOCTYPE html>
@@ -541,7 +543,7 @@ part8 = f"""
 
 <h2 id="next">ยังเหลืออะไรของ D1 / D2</h2>
 <ul>
-  <li>export ภาพแผนผังใหม่: วาง <code>D2-schema.dbml</code> ลงใน dbdiagram.io แล้ว Export → PNG ทับ <code>D2-schema.png</code> จากนั้นรัน <code>python3 -I explain/build_explained.py</code> ภาพจะมาอยู่ในตอนที่ 2</li>
+  {png_todo}
   <li>ยืนยันสมมติฐาน 5 ข้อกับอาจารย์ (ข้อ 3 ก่อน) และตัดสินเรื่องหน้าต่างของ Q4 (15 หรือ 60 นาที)</li>
   <li>Fay ต้องอ่านหน้านี้ด้วย เพราะคำถามรายคนถามทุกคน</li>
   <li>AI log (D6): brief ขอ "at least 5 entries" และ "at least one AI mistake found and fixed" {B} ตอนนี้มี 4 รายการ บันทึกให้ชัดว่าใครเจอ ใครแก้ และใครรันตรวจซ้ำ (ตอนนี้ Claude เป็นคนเจอ ถ้าคุณหรือ Fay รันตรวจเองตาม <code>work/</code> ก็เขียนเพิ่มได้ว่าทีมตรวจซ้ำแล้ว)</li>
