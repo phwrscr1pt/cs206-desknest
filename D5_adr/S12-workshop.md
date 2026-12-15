@@ -15,7 +15,7 @@ keep working while the database is down, and RPO 1 minute / RTO 4 hours (from Fa
 | Postgres alone, or a second store (Redis, DuckDB) | Postgres alone | **ADR-1** (the brief requires one decision of this kind) |
 | Where the twist lives (amenities, room equipment) | link tables, not JSONB | **ADR-2** |
 | How the critical write is made safe | one statement inserts the booking and its debit; `EXCLUDE` on (space, time range) stops overlaps; `CHECK (credit_balance >= 0)` plus a trigger on the company row stops overdrafts, and a second debit waits on that row. Booking two rooms in opposite order can deadlock, so a multi-room booking inserts them ordered by `space_id` | D1 §6; **D4 shows it with two sessions, four tests** |
-| Managed or self-hosted | managed; whether to buy PITR is **open** (daily backups only = RPO up to 24 h) | ADR-1, Consequences |
+| Managed or self-hosted | managed; PITR bought before real bookings, 24 h accepted while it is a course project (decided 15 Dec) | ADR-1, Consequences |
 | What we cache | nothing: Q1 and Q2 must be exact | D1 §5, ADR-1 option 2 |
 | What we keep, what we delete | events 2 years; bookings, credits, payments 7 years; monthly partitions only past 50 M events | D1 §5, ADR-1 |
 | Deliberate denormalisation | `company.credit_balance`, kept by a trigger; the ledger is append-only | D2-normal-form.md |
@@ -54,7 +54,7 @@ after the fixes, which still needs another team.
 | 2 | Two options, one "Postgres only" | PASS | PASS | PASS |
 | 3 | Honest pros and cons | PARTIAL | PARTIAL | PASS: the wrong transaction argument is gone |
 | 4 | Decision follows from the numbers | PARTIAL | PARTIAL | PASS |
-| 5 | Operations: backups, monitoring, who fixes it | PARTIAL | PARTIAL | **PARTIAL: who fixes it is not named** |
+| 5 | Operations: backups, monitoring, who fixes it | PARTIAL | PARTIAL | PASS: Leo owns backups and restores, Fay monitoring (decided 15 Dec) |
 | 6 | A downside admitted | PASS | PASS | PASS |
 | 7 | A trigger to revisit | PASS | PASS | PASS |
 | 8 | An outsider understands it in 3 minutes | PARTIAL | PASS | ? (terms now defined; only another team can say) |
@@ -63,11 +63,11 @@ after the fixes, which still needs another team.
 
 ## Before Thursday 17:00
 
-- **Team decisions:** who fixes it (ADR-1); buy PITR, set up WAL archiving ourselves, or accept a 24 h RPO; confirm
-  with the lecturer that door controllers may be assumed to buffer events.
+- **Decided 15 Dec:** who fixes it, and PITR before real bookings (ADR-1, Consequences). **Still to ask the lecturer:**
+  may door controllers be assumed to buffer events while the database is down?
 - **D4:** done. Re-run from GitHub on a fresh PostgreSQL 17, its four tests ended in the same states as the recorded run.
-- **D3:** `queries.sql` is in. Check that it and `seed.sql` reproduce under a UTC server, not only on a Bangkok-time
-  client: `seed.sql` does not (its date casts follow the session time zone).
+- **D3:** done. `seed.sql` now pins its time zone; on a UTC server and on America/New_York, `checks.out.txt` and
+  `queries.out.txt` reproduce exactly (D6 entry 9).
 - **D2:** the `lower(name)` index (ADR-2), re-run the rule tests; re-export `D2-schema.png`.
 - **D5:** cut to two pages; it is about 2,100 words now.
 - **D7:** slides (`D7_slides/defence-notes.md` has the notes).

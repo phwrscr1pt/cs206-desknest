@@ -3,7 +3,7 @@
 -- Plain SQL, no psql backslash commands, so it also runs pasted into DBeaver. The window is written
 -- out as dates rather than parameters: one run, one window, nothing to pass in.
 --
--- Four decisions this file makes, in one place, because everything else follows from them:
+-- Five decisions this file makes, in one place, because everything else follows from them:
 --  1. Window    Mon 2026-09-21 .. Sun 2026-12-20 = 91 days = 13 whole ISO weeks, so every week
 --               Q3 reports (Mon-Sun, local time) is complete.
 --  2. As-of     2026-12-15. queries.sql reads that date, never now(), so its recorded output is
@@ -20,6 +20,11 @@
 --               0, 1 or 2, which silently skewed three of the draws in the first version of this file.
 --               booking.created_at, credit_transaction.created_at and payment.paid_at all default
 --               to now() in the schema, so every INSERT below sets them explicitly.
+--  5. Zone     the date-to-timestamptz casts below ((date ...)::timestamptz, generate_series over
+--               dates) read the session's time zone, so without the next line a server on UTC writes
+--               different rows from a client in Bangkok (tested 2026-12-15: 174,902 access events
+--               instead of 174,150). Pinned to the zone the recorded outputs were made in.
+SET TimeZone = 'Asia/Bangkok';
 
 CREATE FUNCTION seed_u(k text) RETURNS double precision
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
