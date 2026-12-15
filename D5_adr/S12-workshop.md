@@ -27,13 +27,16 @@ The most important is ADR-1; ADR-2 is the optional second.
 
 ## Step 3. ADR-1: done
 
-`D5-adr.md`. We both drafted it independently and picked the same two decisions. Leo's draft
-(`dd3ddc0`, written with Claude Opus 5.5) is the base; six passages come from Fay's (`0b477b8`,
-written with Claude Opus 5). Counted on the current file: of 132 non-blank lines, 66 are also in
-`dd3ddc0`, 5 are also in `0b477b8`, and 66 were written during or after the merge. Naming the
-commits rather than the models, because both drafts were written with a Claude and calling either
-one "Claude's draft" has already caused one wrong correction. The fixes from step 4 were then made
-to the merged text. It meets the sheet's three rules: three real options including Postgres alone, a number or a
+`D5-adr.md`. Two drafts were written independently and picked the same two decisions: Claude's, in Leo's session
+(`dd3ddc0`, committed from Leo's account `phwrscr1pt` with the trailer `Agent: claude-code`), and Fay's (`0b477b8`,
+account `khawtomkung`). The merge (`c5e34ee`) kept **Claude's draft as the base**, with six additions drawn from Fay's,
+which most of its 24 new lines are. Its message, and an earlier version of this note, name the two the other way round.
+Of the merged file's 117 non-blank lines, 88 are identical to a line of `dd3ddc0`, 5 to a line of `0b477b8`, and 24
+were written during the merge. `git blame` agrees: 85 lines from `dd3ddc0`, 8 from `0b477b8`, 24 from `c5e34ee`.
+To check, non-blank lines by commit:
+`git blame -s c5e34ee -- D5_adr/D5-adr.md | grep -vE '^\^?[0-9a-f]+ +[0-9]+\) *$' | cut -c1-7 | sort | uniq -c`
+gives 85 `dd3ddc0`, 24 `c5e34ee`, 8 `0b477b8`; and `git log -1 --format='%an %(trailers)' dd3ddc0` shows who committed
+the base. The fixes from step 4 were then made to the merged text. It meets the sheet's three rules: three real options including Postgres alone, a number or a
 measurement behind each claim, and named downsides and revisit triggers.
 
 ## Step 4. AI sparring and review: 4.1 done, 4.2 and 4.3 need the room
