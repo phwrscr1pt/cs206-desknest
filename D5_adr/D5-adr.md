@@ -97,11 +97,14 @@ restore: one more step inside the 4-hour RTO.
   (`pg_stat_statements`, which keeps no percentiles) and its p95 at 09:00 from the application's request log, the
   size of `access_event` against the 1.62 M rows that fill the cache, how long the nightly reports take, and free
   disk. Also watch that WAL archiving is actually running: the S12 slide's rule is that a backup nobody has restored
-  from is a hope and not a backup. **Who fixes it:** *(team to name)*.
+  from is a hope and not a backup. **Who fixes it** (decided 15 Dec): Leo owns the backups and the monthly restore test, Fay the monitoring above.
+  Whoever sees a problem first fixes it, and the other confirms with `checks.sql`.
 - **Downside we accept, and the gap in the RPO above:** our managed plan includes daily backups only, so today's real
   RPO is up to **24 hours**, not 1 minute. The S12 slide says PITR on Supabase and RDS is often a paid add-on and to
-  check what the plan includes; we checked, and it is. Until someone upgrades the plan, the 1-minute figure is the
-  target and not the current state, and a crash costs up to a day of bookings and credit movements.
+  check what the plan includes; we checked, and it is. **Decided (15 Dec): we buy PITR before DeskNest takes
+  real bookings, and accept the 24 hours while it is a course project.** A lost day is up to ~1,500 bookings, ~1,100
+  credit movements and ~400 payments (D1 §5), and money rows cannot be rebuilt from anywhere else. Setting up WAL
+  archiving ourselves was the third option; it would undo the reason we chose a managed service.
 - **Retention:** delete events older than 2 years every night. If that delete gets slow, partition `access_event` by
   month and drop whole months instead.
 - **Revisit when:**
