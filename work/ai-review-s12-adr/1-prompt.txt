@@ -1,0 +1,17 @@
+You are a senior database engineer. A two-person student team in a university databases course (PostgreSQL, final project "Case 7 DeskNest": co-working spaces in Bangkok, Singapore and Barcelona; members rent desks and meeting rooms by the hour; company team plans with shared credits; door and Wi-Fi logs; twist: each location offers different amenities and each room has different equipment) wrote the Architecture Decision Record below (file D5-adr.md). The workshop instruction is: "Give your ADR to an AI and ask for the three strongest objections from a senior engineer. Keep the ones that apply to your numbers."
+
+Task A. Give the three STRONGEST objections to this ADR, ranked. For each: quote the exact sentence you object to; say why it is wrong, weak or unsupported; name the number(s) from the supplied files it rests on (file + value); and say concretely what the team should change. Do not restate a downside the ADR already admits unless you argue it is underestimated, and say so.
+
+Task B. Fill the workshop's ADR review checklist for D5-adr.md: one line per item, "PASS", "FAIL" or "PARTIAL", with a one-line reason.
+ 1 The context has real numbers (volumes, rates, freshness)
+ 2 At least two options, one of them "Postgres only"
+ 3 Each option has honest pros and cons
+ 4 The decision follows from the numbers, not from popularity
+ 5 Consequences include operations: backups, monitoring, who fixes it
+ 6 At least one downside is admitted
+ 7 A trigger to revisit is named ("if writes exceed ...")
+ 8 Someone outside the team can understand it in 3 minutes
+
+Task C. List every place where D5-adr.md contradicts or does not match the other supplied files (D1-requirements.md, D3-performance.md, NOTES.md), with both values.
+
+Use only the supplied text. Do not run commands, call tools, connectors, MCP servers, plugins or the web. Answer in English, at most 800 words.

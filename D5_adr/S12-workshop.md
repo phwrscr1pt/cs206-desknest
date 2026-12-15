@@ -1,0 +1,73 @@
+# S12 workshop (Checkpoint 2): what we did, step by step
+
+The sheet's goal: "By the end of today, every team has a reviewed draft of D5 (the ADR) and knows which queries and
+tests remain before Thursday 17:00." 70 minutes in teams, feedback only.
+
+## Step 1. Numbers on our case: done
+
+All seven numbers are in ADR-1's Context table (`D5-adr.md`). Two are assumptions still to confirm: whether the doors
+keep working while the database is down, and RPO 1 minute / RTO 4 hours (from Fay's ADR and `NOTES.md`).
+
+## Step 2. Every place we chose something: done
+
+| Decision | What we chose | Where |
+|---|---|---|
+| Postgres alone, or a second store (Redis, DuckDB) | Postgres alone | **ADR-1** (the brief requires one decision of this kind) |
+| Where the twist lives (amenities, room equipment) | link tables, not JSONB | **ADR-2** |
+| How the critical write is made safe | one statement inserts the booking and its debit; `EXCLUDE` on (space, time range) stops overlaps; `CHECK (credit_balance >= 0)` plus a trigger on the company row stops overdrafts, and a second debit waits on that row. Booking two rooms in opposite order can deadlock, so a multi-room booking inserts them ordered by `space_id` | D1 §6; **D4 shows it with two sessions, four tests** |
+| Managed or self-hosted | managed; whether to buy PITR is **open** (daily backups only = RPO up to 24 h) | ADR-1, Consequences |
+| What we cache | nothing: Q1 and Q2 must be exact | D1 §5, ADR-1 option 2 |
+| What we keep, what we delete | events 2 years; bookings, credits, payments 7 years; monthly partitions only past 50 M events | D1 §5, ADR-1 |
+| Deliberate denormalisation | `company.credit_balance`, kept by a trigger; the ledger is append-only | D2-normal-form.md |
+| Indexes | Q3 covering and partial, Q6 partial, Q4's index measured and refused | D3-performance.md |
+| Opening hours | not in the schema yet; a trigger was tried in the S12 AI pair block | `work/ai-pair-s12/` |
+| Still open (from `NOTES.md`) | `usd_rate` on payment against the `exchange_rate` table; the composite FK on `access_event`; a quantity on `team_plan`; the second UNIQUE on `space` | not decided |
+
+The most important is ADR-1; ADR-2 is the optional second.
+
+## Step 3. ADR-1: done
+
+`D5-adr.md`. We both drafted it independently and picked the same two decisions. The merge kept Claude's draft as the base, with six additions from Fay's own ADR (the merge commit's message names them the other way round), and the fixes from step 4 were then made to the merged text. It meets the sheet's three rules: three real options including Postgres alone, a number or a
+measurement behind each claim, and named downsides and revisit triggers.
+
+## Step 4. AI sparring and review: 4.1 done, 4.2 and 4.3 need the room
+
+**4.1, AI objections.** Two models from a different family to the draft's author, `gpt-6.3-astra` and
+`gpt-6.2-sol`, were given the draft and the files its numbers come from (`work/ai-review-s12-adr/`). Each objection was
+checked against the files or by running Postgres before we kept it:
+
+| Objection | From | Checked | What we did |
+|---|---|---|---|
+| The 1-minute RPO is not what our managed plan gives (daily backups = up to 24 h), and there is no RTO | both | `NOTES.md` says so | RPO 1 min and RTO 4 h stated, with the 24 h truth until PITR is bought; restore test timed and followed by `checks.sql` |
+| "A second store would split" the booking and its debit: neither alternative does, because Postgres keeps both | both | true of options 2 and 3 as we wrote them | argument removed; the decision now rests on exactness and the cost of a second copy |
+| `pg_stat_statements` cannot give Q1's p95 | astra | its columns on PostgreSQL 17: total, min, max, mean, stddev, no percentiles | p95 from the application's request log; mean and max from `pg_stat_statements` |
+| The foreign key does not stop `'projector'` and `'Projector'` both existing; Q7 counts room equipment only | sol | both inserted under `UNIQUE (name)`; D1 assumption 5 | ADR-2 corrected; to do: a unique index on `lower(name)` |
+| Smaller mismatches: Q4's freshness was not in D1; retention said "money" where D1 says bookings, credits and payments; D1's own storage estimate was missing | both | D1 §2 and §5 | all three fixed |
+| Load-test searches, writes and reports together at projected volume | astra | right, but beyond this project | not done; the two estimates it questions (1.2 s, 14 ms per second) are labelled as inferences |
+
+**Checklist** (the sheet's 8 points). The two models graded draft v1; the v2 column is our own grade after the fixes,
+after the fixes, which still needs another team.
+
+| # | Check | astra (v1) | sol (v1) | after the fixes |
+|---|---|---|---|---|
+| 1 | Real numbers in the context | PASS | PASS | PASS |
+| 2 | Two options, one "Postgres only" | PASS | PASS | PASS |
+| 3 | Honest pros and cons | PARTIAL | PARTIAL | PASS: the wrong transaction argument is gone |
+| 4 | Decision follows from the numbers | PARTIAL | PARTIAL | PASS |
+| 5 | Operations: backups, monitoring, who fixes it | PARTIAL | PARTIAL | **PARTIAL: who fixes it is not named** |
+| 6 | A downside admitted | PASS | PASS | PASS |
+| 7 | A trigger to revisit | PASS | PASS | PASS |
+| 8 | An outsider understands it in 3 minutes | PARTIAL | PASS | ? (terms now defined; only another team can say) |
+
+**4.2 Swap with another team** and **4.3 the lecturer's round**: these happen in the room. Write what they said here.
+
+## Before Thursday 17:00
+
+- **Team decisions:** who fixes it (ADR-1); buy PITR, set up WAL archiving ourselves, or accept a 24 h RPO; confirm
+  with the lecturer that door controllers may be assumed to buffer events.
+- **D4:** done. Re-run from GitHub on a fresh PostgreSQL 17, its four tests ended in the same states as the recorded run.
+- **D3:** `queries.sql` is in. Check that it and `seed.sql` reproduce under a UTC server, not only on a Bangkok-time
+  client: `seed.sql` does not (its date casts follow the session time zone).
+- **D2:** the `lower(name)` index (ADR-2), re-run the rule tests; re-export `D2-schema.png`.
+- **D5:** cut to two pages; it is about 2,100 words now.
+- **D7:** slides (`D7_slides/defence-notes.md` has the notes).
