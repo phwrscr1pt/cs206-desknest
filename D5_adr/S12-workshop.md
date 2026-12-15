@@ -27,7 +27,13 @@ The most important is ADR-1; ADR-2 is the optional second.
 
 ## Step 3. ADR-1: done
 
-`D5-adr.md`. We both drafted it independently and picked the same two decisions. The merge kept Fay's draft as the base with six additions from Claude's, which is what the merge commit says: of the merged file's 117 non-blank lines, 88 are Fay's, 5 are Claude's and 24 were written during the merge (`git show dd3ddc0:D5_adr/D5-adr.md` is the base). The fixes from step 4 were then made to the merged text. It meets the sheet's three rules: three real options including Postgres alone, a number or a
+`D5-adr.md`. We both drafted it independently and picked the same two decisions. Leo's draft
+(`dd3ddc0`, written with Claude Opus 5.5) is the base; six passages come from Fay's (`0b477b8`,
+written with Claude Opus 5). Counted on the current file: of 132 non-blank lines, 66 are also in
+`dd3ddc0`, 5 are also in `0b477b8`, and 66 were written during or after the merge. Naming the
+commits rather than the models, because both drafts were written with a Claude and calling either
+one "Claude's draft" has already caused one wrong correction. The fixes from step 4 were then made
+to the merged text. It meets the sheet's three rules: three real options including Postgres alone, a number or a
 measurement behind each claim, and named downsides and revisit triggers.
 
 ## Step 4. AI sparring and review: 4.1 done, 4.2 and 4.3 need the room
