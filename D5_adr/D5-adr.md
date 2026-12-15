@@ -1,169 +1,144 @@
-# ADR-1: Keep door and Wi-Fi events in Postgres, and partition them before adding an index
+# DeskNest: D5 Architecture Decision Records
 
-Status: accepted, 2026-12-15. Team: Leo, Fay. Case 7, DeskNest.
-
-## Context
-
-`access_event` is our largest table and the only one whose size is a question. Everything else
-in the schema is small and stays small.
-
-What we measured on D3's seed, which covers 91 days:
-
-| | measured |
-|---|---|
-| `access_event` rows | 174,150, or 1,914 a day |
-| its size with indexes | 14 MB, so 83 bytes a row |
-| the whole database | 41 MB |
-| `shared_buffers` on the test server | 128 MB, which holds about 1.54 M of these rows |
-
-Those four come from `D5_adr/table-sizes.sql`, recorded in `table-sizes.out.txt`.
-
-What D1 §5 asks us to size for, which is a busy-day ceiling rather than the seeded rate:
-
-| | D1 §5 |
-|---|---|
-| door and Wi-Fi events | 12,000 a day, 4.4 M a year |
-| retention | 2 years for these events, 7 years for bookings, credits and payments |
-| peak writes, everything together | under 10 a second |
-| peak reads of the hottest query | designed for 10 a second |
-| freshness: free rooms and credit balance | exact, in real time |
-| freshness: utilisation, revenue and amenity reports | up to 24 hours old |
-
-83 bytes a row puts a year at 365 MB and the two-year retention at 730 MB. So the table passes
-the size of the cache at about 1.54 M rows, which at 12,000 a day is 128 days, and at the rate
-D3 actually seeded is a little over two years.
-
-One query reads this table: Q4, members who booked but never checked in. We measured an index
-for it and did not keep it. At 5,392 kB, half the size of the table, the planner refused it on
-the report over the whole period and scanned anyway: 48.713 ms without it against 53.866 ms with
-it sitting there unused. Scoped to one location and one week the planner did take it, 3.223 ms
-against 9.867 ms, but an earlier pair of runs of that same scoped query came out the other way
-round, 31.3 ms against 19.5 ms. That is what a 10 MB table tells you when the answer depends on
-what the cache happens to be holding, and it is the reason this decision is about the point at
-which the table stops fitting, not about today.
-
-## Options considered
-
-**1. Postgres alone, one table, and partition by month when it stops fitting.**
-Keeps one database, one backup, one set of credentials, one query language. Q4 joins
-`access_event` to `booking` and `member`, which stays a plain join. Range partitioning on
-`occurred_at` means the 2-year retention is `DROP TABLE` on an old partition rather than a
-`DELETE` of millions of rows, and a report over one month reads one partition. Against it:
-partitioning is a schema change we have not done before, and declarative partitioning was not in
-the course, so we would be learning it under time pressure. It also does nothing for a workload
-that needs the whole two years scanned at once, which no question of ours asks for.
-
-**2. A separate analytics store: export `access_event` to Parquet and query it with DuckDB.**
-This is the shape of HW3's Part C, so we have run it. DuckDB reads columns rather than rows,
-which suits a count over one column of millions of rows, and the Parquet files are cheap to keep.
-Against it: two stores to back up and keep in step, and a second query language for one question.
-The deciding problem is freshness. D1 §5 allows reports to be up to 24 hours old, so a nightly
-export would satisfy Q4, but Q4 is not the only reader of a member's recent events. Front desk
-staff ask whether a member is in the building right now, and an export cannot answer that. We
-would end up writing events to Postgres anyway and exporting a copy, which is the first option
-plus a pipeline.
-
-**3. Redis for the events, or for a "who is in the building" key.**
-Would answer the real-time question in microseconds and absorb far more writes than we need.
-Against it: our peak is under 10 writes a second, which is not a number that needs Redis, and the
-events are an audit trail with a 2-year retention, so they have to be durable and queryable by a
-join. Redis would be a cache in front of a problem we do not have, and a second thing to operate
-when it is the only store for data that has to survive.
-
-**4. A JSONB column instead of the composite key on `(space_id, location_id)`.**
-Rejected earlier, during D2, and recorded here because it is the same question in a different
-place. The events have exactly four fields and every one of them is read by a query. JSONB
-would cost more bytes per row and lose the foreign keys that catch a door logging a room at the
-wrong location, which is one of the rule tests in `work/d2-rule-tests.sql`.
-
-## Decision
-
-**Postgres alone.** No second store, no Redis, no JSONB.
-
-The numbers do not reach any of the thresholds the S10 lab sheet gave for leaving one Postgres
-server. Writes peak under 10 a second against its "thousands of writes per second", and a year
-is 365 MB against its "hundreds of GB". Adding a second store would mean two backups to keep at
-the same instant, and `company.credit_balance` has to equal the sum of its ledger, which is a
-constraint that only holds inside one transaction in one database.
-
-What we will do instead, in this order:
-
-1. Today: no index on `access_event` beyond its keys, because we measured one and it did not earn
-   its 5,392 kB.
-2. When the table passes about 1.5 M rows: partition by month on `occurred_at`, so retention
-   becomes dropping a partition and a monthly report reads one.
-3. Only after partitioning: measure the Q4 index again, on a partition rather than on the whole
-   table, and keep it if it earns itself then.
-
-**Backups. RPO 1 minute, RTO 4 hours, met by a daily base backup plus WAL archiving.** The
-recovery point has to be one instant across every table, because restoring to a point where a
-debit survived and its booking did not breaks the invariant that `checks.sql` tests. A nightly
-`pg_dump` cannot give that; point-in-time recovery can. At under 10 writes a second, one minute
-of loss is at most a few hundred rows. Four hours is a third of a trading day, since every
-location is open 08:00 to 20:00.
-
-## Consequences
-
-**Easier.** One database to back up, one set of credentials, one language. Q4 stays a join.
-Every rule in D1 §6 stays enforceable by a constraint, because all the tables are in one place.
-
-**Harder.** Any report that wants to scan the whole two years will get slower as the table grows,
-and we have measured nothing at that size. Partitioning is a migration we have not rehearsed, and
-by S12's rule it is an expand-and-contract job: create the partitioned table, write to both,
-backfill in batches, switch reads, then drop the old table.
-
-**To operate and watch.** Three things, and Fay owns them because Fay set up the database:
-`pg_total_relation_size('access_event')` against 1.5 M rows and 128 MB, which is the trigger
-below; that WAL archiving is actually running, because an archive nobody has restored from is a
-hope and not a backup; and the seven invariants in `D3_data_queries/checks.sql`, which should all
-read 0 after any restore.
-
-**The downside we are accepting.** Our managed plan includes daily backups only, which is an RPO
-of up to 24 hours, not the 1 minute written above. Point-in-time recovery is the paid tier. Until
-someone upgrades the plan, the number in this ADR is the target and not the current state, and we
-would lose up to a day of bookings and credit movements in a crash.
-
-**What would make us revisit.** Any one of: `access_event` passing 1.5 M rows, which is when it
-stops fitting in the cache; a question arriving that has to scan more than a month of events at
-once; peak writes passing a few hundred a second, which is 30 times D1's estimate; or the
-database passing about 100 GB, which is 100 years at the current rate and therefore not the one
-to watch.
+**Status:** draft for Checkpoint 2 (S12, Tue 15 Dec). Not yet reviewed by the team, another team or the lecturer.
+**Numbers:** D1 §5 estimates, and measurements on the D3 seed (PostgreSQL 17.12, 46,553 bookings over 91 days).
 
 ---
 
-# ADR-2: Amenities as two tables, not a list on the room
-
-Status: accepted, 2026-12-15. Optional second ADR, per the S12 workshop sheet.
+# ADR-1: Keep everything in PostgreSQL: bookings, credits, door and Wi-Fi events, and the reports
 
 ## Context
 
-The twist in case 7 is that each location offers different amenities and room equipment, and Q7
-asks which amenities are most used. D3 measured 510 spaces across 3 locations, 9 amenities of
-which 4 are attached to rooms, and 168 rows in `space_amenity`, which is exactly the
-60 + 48 + 36 + 24 that Q7 reports.
+DeskNest has two kinds of work. **Q1 (free meeting rooms) and Q2 (credit balance) must be exact, in real time**,
+and the critical write (D4), never double-book a room and never let a company's credits go negative, must hold for two
+requests arriving at the same moment. **The reports (Q3 utilisation, Q4 no-shows, Q5 revenue, Q7 amenities) may be up
+to 24 h old** (D1 §5). The largest table is the door and Wi-Fi log, and D1 left one question open for here: Postgres
+or an analytics store?
+
+| Number | Value | Assumption / source |
+|---|---|---|
+| Rows per day, main event table | bookings **~1,500 / day** (busy-day ceiling); door and Wi-Fi events **~12,000 / day**, the largest table | D1 §5. The seed runs lower: 512 bookings and 1,914 events a day |
+| Peak writes per second | **under 10 / s**, designed for 10 / s | bookings and door events around 09:00 (D1 §5) |
+| Peak reads per second, hottest query (Q1) | **~0.5 / s** at 08:30–09:30, designed for **10 / s** | ~5 searches per booking (D1 §5). Q1 measured at **1.359 ms** (D3-performance.md) |
+| Size after one year | **2.2 GB** by the workshop rule (5.5 M rows × 200 B × 2); **0.55 GB** using measured row sizes | measured with indexes by `D5_adr/table-sizes.sql`, recorded in `table-sizes.out.txt`: access_event 83 B per row, booking 206, credit_transaction 144, payment 117 |
+| How fresh the reports must be | Q1, Q2 exact. Reports up to 24 h. Exchange rates daily | D1 §5 |
+| Database down for 10 minutes | nobody can book or see their credits; doors still open | *assumption, to confirm:* door and Wi-Fi controllers buffer their events and send them again |
+| Data we can afford to lose (RPO) | bookings, credits, payments: **under 1 minute**. Door and Wi-Fi events: **15 minutes** | *our estimate, to confirm:* money rows cannot be rebuilt; events are sent again by the controllers |
+
+With retention (events 2 years, money 7 years, D1 §5) the database levels off at about 16.6 M rows: **6.6 GB** by
+the workshop rule, **2.1 GB** by measured row sizes. For scale, one PostgreSQL server takes "thousands of writes per
+second" and "hundreds of GB" (S10 lab sheet).
+
+One boundary arrives well before any of those. `shared_buffers` on the test server is **128 MB**, which at the
+measured 83 B a row holds about **1.54 M** `access_event` rows, so the table stops fitting in cache at 128 days of
+D1's 12,000 events a day. Every Q4 measurement in D3 was taken while the whole 14 MB table sat in cache, which is
+why D3 could not tell whether the index it refused was worth keeping: the pages it would have saved were free to
+read anyway. That boundary, not a row count, is what makes the measurement worth repeating.
 
 ## Options considered
 
-**1. `amenity` plus `space_amenity`, a join table.** What we built. An amenity is named once, so
-"whiteboard" cannot be spelled two ways, and Q7 groups by `amenity_id`. Against it: every
-amenity question needs a join, and Q7's query is longer for it.
+1. **PostgreSQL alone.** Bookings, ledger, payments, events and reports in one database.
+   - *Pros:* the critical write is one transaction. The EXCLUDE constraint and `CHECK (credit_balance >= 0)` live in the
+     same database, so a booking and its credit debit commit or fail together. Q1 needs no index of its own: it probes
+     the GiST index the EXCLUDE constraint already builds (1.359 ms). One system to back up and monitor.
+   - *Cons:* reports and bookings share one server, so a heavy report can slow Q1 in the 09:00 peak. A row store reads
+     whole rows to count them. Q4 over 91 days takes 48.7 ms on 174,150 events; a year of events at D1's rate is 25×
+     that, roughly **1.2 s** (*inference: assumes time grows with rows, not measured*). Keeping events for only 2 years
+     means deleting ~12,000 rows a day.
 
-**2. A text array or JSONB list on `space`.** One column, no join, and the room's equipment reads
-in one row. Against it: nothing stops `'whiteboad'` being inserted, and Q7 would then undercount
-silently. We measured what that costs: Q7's own check counts the four amenities against the
-seed's capacity rule without reading `space_amenity` at all, and gets 60, 48, 36 and 24, matching
-the join's numbers exactly. That check only works because the amenity is a key rather than a
-string.
+2. **PostgreSQL + Redis for room availability.** Keep a free/booked map per room in Redis and answer Q1 from it.
+   - *Pros:* sub-millisecond reads; search traffic leaves the database.
+   - *Cons:* Q1 must be exact, and a cache can say "free" when the EXCLUDE constraint says taken. Every booking still
+     has to go through Postgres, so the cache saves a read but not the rule. Two writes per booking that can disagree.
+     At the design load Q1 costs 10 × 1.359 ms ≈ **14 ms of database time per second** (*inference: about 1.4% of one
+     core*): there is no load to take away.
+
+3. **PostgreSQL + DuckDB (columnar) for events and the weekly reports.** Copy events and bookings to DuckDB every
+   night; run Q3, Q4 and Q7 there.
+   - *Pros:* column storage and compression suit "count events per member per week"; reports never touch the booking
+     server.
+   - *Cons:* a second system and a copy job to build, test and operate. Q4 joins bookings to events, so bookings have
+     to be copied too, which makes two copies of the truth. A nightly copy that fails gives a report that is stale
+     without saying so. At 4.4 M events a year (about 0.37 GB measured) it solves a problem we do not have yet.
+     The deciding one: Q4 is not the only reader of a member's recent events. Front desk staff ask whether a member
+     is in the building right now, and a nightly export cannot answer that, so events would be written to Postgres
+     anyway and copied out. That is option 1 plus a pipeline.
 
 ## Decision
 
-Two tables. The deciding reason is Q7: an amenity that can be misspelled cannot be counted, and
-counting them is the question the case asks.
+**Option 1: PostgreSQL alone.** Our numbers are two orders of magnitude below what one server handles (10 writes/s
+against "thousands", 2.2 GB a year against "hundreds of GB"), the reports may be 24 h old, and the critical write needs
+the booking and the credit debit in one transaction, which a second store would split.
+
+Backups decide it too. `company.credit_balance` must equal the sum of its ledger, and
+`D3_data_queries/checks.sql` tests that. A restore has to land on one instant across every table, or a debit
+survives whose booking does not. One database gives that; two stores restored from two backups do not.
 
 ## Consequences
 
-Location-wide amenities sit in `location_amenity`, a second join table, and those have no booking
-attached, so they generate no usage signal. Q7 therefore cannot rank them, which is assumption 5
-in D1 §7. If a later requirement needs free-text equipment
-notes per room, those would be a column on `space` and not a new amenity row, because the point
-of the join table is that its values are closed.
+- **Easier:** D4 is one transaction in one database; one backup; every question is SQL over the same tables; Q1 reuses
+  the constraint's index.
+- **Downside we accept:** reports compete with bookings on one server. We run them outside 08:30–09:30 local time.
+  If that is not enough, the next step is a **read replica** for reports (24 h freshness leaves room for replica lag),
+  before any new kind of store.
+- **Downside we accept:** one server is one point of failure. 10 minutes down means 10 minutes without bookings.
+- **Operate and monitor:** a nightly base backup plus continuous WAL archiving, so a point-in-time restore meets the
+  1-minute RPO for money rows, and a test restore once a month. Watch Q1's p95 at 09:00 (`pg_stat_statements`), the
+  size of `access_event` against the 1.54 M rows that fill the cache, how long the nightly reports take, and free
+  disk. Also watch that WAL archiving is actually running: the S12 slide's rule is that a backup nobody has restored
+  from is a hope and not a backup. **Who fixes it:** *(team to name)*.
+- **Downside we accept, and the gap in the RPO above:** our managed plan includes daily backups only, so today's real
+  RPO is up to **24 hours**, not 1 minute. The S12 slide says PITR on Supabase and RDS is often a paid add-on and to
+  check what the plan includes; we checked, and it is. Until someone upgrades the plan, the 1-minute figure is the
+  target and not the current state, and a crash costs up to a day of bookings and credit movements.
+- **Retention:** delete events older than 2 years every night. If that delete gets slow, partition `access_event` by
+  month and drop whole months instead.
+- **Revisit when:**
+  - Q1's p95 passes **50 ms** in the 09:00 peak: move reports to a read replica first;
+  - `access_event` passes **4.4 M rows** (one year at D1's rate): re-measure Q4 and add the
+    `(member_id, location_id, occurred_at)` index that D3 measured and refused (D3-performance.md);
+  - `access_event` passes **50 M rows**, or a weekly report takes over **10 s**: partition by month, then reconsider
+    option 3;
+  - writes pass **1,000 / s** (100× the design figure), or management wants door analytics fresher than 24 h.
+
+---
+
+# ADR-2 (optional): Amenities and room equipment in link tables, not a JSONB column
+
+## Context
+
+The case's twist: each location offers different amenities and each room has different equipment. Q7 ranks amenities
+by booked hours, so every amenity name must be counted once. The seed has **9 amenities** (shower, lockers, cafe, bike
+parking, phone booth, whiteboard, projector, video kit, conference phone), **10** location-amenity rows and **168**
+room-equipment rows across 510 spaces.
+
+## Options considered
+
+1. **Link tables** (D2 as built): `amenity`, `location_amenity`, `space_amenity` with `quantity > 0`.
+   - *Pros:* foreign keys mean each amenity is spelled once, so "projector" and "Projector" cannot both exist. Q7 is a
+     join and a GROUP BY. Whether something is location-wide or room equipment is decided by which table holds the row
+     (D2-normal-form.md).
+   - *Cons:* an attribute only some equipment has (a screen's size, a video kit's model) needs a new column or table.
+2. **A JSONB column**: `location.amenities` and `space.equipment`, e.g. `{"projector": 1, "whiteboard": 2}`.
+   - *Pros:* any location or room can list anything without a schema change; a GIN index answers "rooms with a
+     projector" with `@>`.
+   - *Cons:* no foreign key and no CHECK on the values, so a typo becomes a new amenity and Q7 counts it apart. Q7 has
+     to unpack every row with `jsonb_each`. With a fixed list of 9, the flexibility buys nothing yet.
+
+## Decision
+
+**Option 1: link tables.** 9 amenities and 168 room rows form a small, fixed list. Q7 has to count them correctly,
+and only a foreign key guarantees the names agree.
+
+## Consequences
+
+- **Easier:** a new amenity is an INSERT, not a migration; Q7 is plain SQL.
+- **Downside:** per-item attributes need a schema change.
+- **Revisit when:** equipment needs attributes that differ by kind (screen size, kit model). Then add a
+  `details jsonb` column to `space_amenity` and keep the link table and its foreign key. Also revisit if locations
+  start defining their own amenities and the list grows past about 50.
+- **Measured since this was drafted:** `queries.sql` exists, and Q7 runs in about **9 ms** on the seed (9.068,
+  9.311 and 9.544 ms over three runs, 285 buffers). The link tables also let Q7 check itself: counting the four
+  room amenities from the seed's capacity rule, without reading `space_amenity` at all, gives 60, 48, 36 and 24,
+  which add to the **168** rows in `space_amenity` exactly. A JSONB column could not be checked that way, because
+  the check and the answer would both read the same unvalidated strings.
