@@ -202,7 +202,7 @@ pres.addSection({ title: "Schema" });
 // ================================================================ 5. normal form
 {
   const s = slideFor(5, "CONTENT", "Schema");
-  s.addText("Third normal form, broken once on purpose", { placeholder: "title" });
+  s.addText("3NF, and one derived value kept on purpose", { placeholder: "title" });
   card(s, 0.6, 1.5, 5.2, 2.3, "3NF card", C.text2);
   T(s, "“Every non-key column depends on the key, the whole key, and nothing but the key.”",
     { x: 0.9, y: 1.7, w: 4.6, h: 1.9, fontSize: 20, italic: true, color: C.background1, fontFace: THEME.headFontFace, valign: "middle" });
@@ -402,7 +402,7 @@ pres.addSection({ title: "Architecture" });
     T(s, h, { x: x + 0.8, y: y + 0.18, w: 4.9, h: 0.45, fontSize: 17, bold: true, color: C.background1 });
     T(s, t, { x: x + 0.8, y: y + 0.65, w: 4.9, h: 1.15, fontSize: 14, color: C.accent6, valign: "top" });
   });
-  T(s, "D6 AI log: 14 entries, 5 required. Two models from another family found a false argument in our ADR.",
+  T(s, "D6 AI log: 15 entries, 5 required. Two models from another family found a false argument in our ADR.",
     { x: 0.6, y: 6.42, w: 11.5, h: 0.4, fontSize: 14, color: C.accent2 });
   source(s, "D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md", true);
 }

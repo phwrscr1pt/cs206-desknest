@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskNest ทั้งโปรเจกต์ — เตรียม defence</title>
+<style>
+  :root { --ink:#1B2A2F; --muted:#5B6C70; --line:#D9E4E1; --soft:#EEF3F1; --accent:#2F7F79; --warn:#C8553D; --gold:#E39B32; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Sukhumvit Set", "Thonburi", system-ui, sans-serif; color: var(--ink);
+         line-height: 1.7; margin: 0; background: #fff; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+  nav { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--line); padding: 8px 20px;
+        font-size: 14px; z-index: 5; overflow-x: auto; white-space: nowrap; }
+  nav a { color: var(--accent); text-decoration: none; margin-right: 14px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  h2 { font-size: 22px; margin: 48px 0 8px; padding-top: 8px; border-top: 3px solid var(--accent); }
+  h3 { font-size: 17px; margin: 28px 0 6px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .big { background: var(--soft); border-left: 5px solid var(--accent); padding: 12px 16px; margin: 14px 0; font-size: 17px; }
+  .ask { border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 10px 14px; margin: 14px 0; background: #FFFBF3; }
+  .ask .en { font-style: italic; }
+  .ask .lab { font-weight: 600; color: #9A6412; font-size: 14px; }
+  .warn { border-left: 5px solid var(--warn); background: #FDF2EF; padding: 10px 14px; margin: 14px 0; }
+  details { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 12px 0; background: #FAFCFB; }
+  summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: var(--soft); }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: 13.5px; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  pre { background: #1B2A2F; color: #EEF3F1; padding: 12px 14px; border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  pre code { background: none; color: inherit; padding: 0; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; }
+  .flow span { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 14px; }
+  .flow b { color: var(--muted); }
+  .src { color: var(--muted); font-size: 13px; }
+  img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  .tl td:first-child { white-space: nowrap; font-family: "SF Mono", Menlo, monospace; font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--soft); color: var(--accent); margin-left: 4px; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#overview">ภาพรวม</a><a href="#d1">D1</a><a href="#d2">D2</a><a href="#access">สิทธิ์</a><a href="#d3">D3</a>
+  <a href="#d4">D4</a><a href="#d5">D5</a><a href="#d6">D6</a><a href="#d7">D7 + demo</a><a href="#test">ทดสอบตัวเอง</a><a href="#about">ที่มา</a>
+</nav>
+<main>
+
+<h1>DeskNest ทั้งโปรเจกต์ในหน้าเดียว</h1>
+<p class="sub">ไฟนอลโปรเจกต์ CS206 · Leo และ Fay · ส่งพฤหัส 17 ธ.ค. 17:00 · defence ศุกร์ 18 ธ.ค.<br>
+สร้าง 16 ธ.ค. จาก repo หลัง commit <code>f81e314</code> และการแก้ตาม gate · ทุกตัวเลขมาจากไฟล์ที่ระบุใต้แต่ละส่วน ·
+<span id="gate-line">ข้อความเรื่อง PostgreSQL ผ่านการตรวจความถูกต้องโดย Codex 2 รอบ (ดู <a href="#about">ที่มา</a>)</span></p>
+
+<div class="big">อ่านหน้านี้เพื่อ <b>ตอบคำถามเดี่ยวได้ทุกส่วน</b> (15 จาก 100 คะแนนของโปรเจกต์ ถามใครก็ได้ เรื่องไหนก็ได้)
+แต่ละส่วนมี: ใจความสั้น ๆ → ตัวอย่างจาก DeskNest → ประโยคภาษาอังกฤษไว้ตอบอาจารย์ → คำถามเช็กตัวเอง (กดเพื่อดูคำตอบ)
+รายละเอียด D1–D2 ทีละขั้นอยู่ในหน้าเดิม <code>D1-D2-explained.html</code> (หน้านั้นเขียนก่อนวันที่ 16 บ่าย บางจุดเก่าแล้ว)</div>
+
+<!-- ============================================================ overview -->
+<h2 id="overview">0. ภาพรวมใน 1 นาที</h2>
+<p><b>DeskNest</b> = เครือข่าย co-working 3 เมือง (Bangkok, Singapore, Barcelona) มีโต๊ะและห้องประชุมให้จอง
+บริษัทซื้อ <b>credits</b> ให้พนักงานใช้จอง ส่วนสมาชิกที่ไม่มีบริษัทจ่ายด้วยบัตร
+<b>twist</b> ของเคสคือ <b>amenity</b>: แต่ละห้องมีอุปกรณ์ไม่เหมือนกัน คนจึงค้นหาห้องจากของที่ต้องใช้</p>
+
+<div class="flow"><span>D1 ต้องการอะไร</span><b>→</b><span>D2 schema + กฎ</span><b>→</b><span>D3 ข้อมูล + คำถาม 8 ข้อ + index</span><b>→</b>
+<span>D4 การเขียนที่พลาดไม่ได้</span><b>→</b><span>D5 ทำไมใช้ Postgres ตัวเดียว</span><b>→</b><span>D6 ใช้ AI ยังไง</span><b>→</b><span>D7 สไลด์ + demo</span></div>
+
+<p><b>แกนกลางของทั้งโปรเจกต์มีเรื่องเดียว:</b> การจองห้อง 1 ครั้ง กับเครดิตที่ถูกหัก ต้อง <b>เกิดพร้อมกันหรือไม่เกิดเลย</b>
+และห้องเดียวกันห้ามถูกจองซ้อน แม้คนสองคนกดพร้อมกัน ทุก deliverable วนรอบเรื่องนี้</p>
+
+<table>
+<tr><th>ขนาด</th><th>ตัวเลข</th></tr>
+<tr><td>พื้นที่</td><td>510 spaces (3 สาขา × ห้องประชุม 20 + โต๊ะ 150) · 4,000 สมาชิก · ~300 บริษัท</td></tr>
+<tr><td>งาน</td><td>จองสูงสุด ~1,500 ครั้ง/วัน · door/Wi-Fi ~12,000 events/วัน (ตารางใหญ่สุด)</td></tr>
+<tr><td>ข้อมูลทดสอบ</td><td>46,553 bookings ใน 91 วัน · 174,150 door/Wi-Fi events · 39,201 แถวใน ledger</td></tr>
+</table>
+<p class="src">ที่มา: D1_requirements/D1-requirements.md §1, §5 · D3_data_queries/checks.out.txt</p>
+
+<!-- ============================================================ D1 -->
+<h2 id="d1">1. D1 Requirements: ใครใช้ และต้องตอบคำถามอะไร</h2>
+<div class="big">D1 คือ "สัญญา" ว่าระบบต้องทำอะไร: ผู้ใช้ 5 แบบ, คำถาม 8 ข้อที่ฐานข้อมูลต้องตอบได้, และตัวเลขที่ใช้ออกแบบ
+ทุกการตัดสินใจหลังจากนี้ต้องอ้างกลับมาที่ D1 ได้</div>
+
+<h3>คำถาม 8 ข้อ</h3>
+<table>
+<tr><th></th><th>คำถาม</th><th>ใครถาม</th></tr>
+<tr><td>Q1</td><td>ห้องประชุมว่างในสาขาหนึ่ง ช่วงเวลาหนึ่ง</td><td>member</td></tr>
+<tr><td>Q2</td><td>ยอดเครดิตของแต่ละบริษัท</td><td>company admin</td></tr>
+<tr><td>Q3</td><td>อัตราการใช้ห้องต่อสัปดาห์ (utilisation)</td><td>location manager</td></tr>
+<tr><td>Q4</td><td>คนที่จองแต่ไม่เคยเข้ามา (no-show)</td><td>location manager</td></tr>
+<tr><td>Q5</td><td>รายได้ต่อสาขา เป็นสกุลท้องถิ่นและ USD</td><td>finance</td></tr>
+<tr><td>Q6</td><td>บริษัทที่เครดิตใกล้หมด</td><td>finance</td></tr>
+<tr><td>Q7</td><td>amenity ที่ถูกใช้มากที่สุด</td><td>location manager</td></tr>
+<tr><td>Q8</td><td>ความยาวการจองเฉลี่ยตามขนาดห้อง</td><td>location manager</td></tr>
+</table>
+<p>ทุกข้อมี <b>นิยามที่เขียนไว้</b> เพราะส่วนใหญ่ตีความได้มากกว่าหนึ่งแบบ ตัวอย่าง: "ไม่เคยเข้ามา" (Q4) =
+การจองที่ confirmed และจบไปแล้ว โดยไม่มี door หรือ Wi-Fi event ของสมาชิกคนนั้นที่สาขานั้น ตั้งแต่ 15 นาทีก่อนเริ่มจนจบ</p>
+
+<h3>ตัวเลขที่ใช้ออกแบบ (busy-day ceiling ไม่ใช่วันปกติ)</h3>
+<table>
+<tr><td>Bookings</td><td>1,500/วัน · 550,000/ปี</td></tr>
+<tr><td>Door + Wi-Fi</td><td>12,000/วัน · 4.4 ล้าน/ปี</td></tr>
+<tr><td>Reads</td><td>ค้นหา 7,500/วัน · peak 0.5/วินาที · ออกแบบรับ 10/วินาที</td></tr>
+<tr><td>Writes</td><td>peak ต่ำกว่า 10/วินาที</td></tr>
+<tr><td>Storage</td><td>0.6–1.1 GB/ปี รวม index ← <b>บรรทัดนี้ตัดสิน ADR</b></td></tr>
+<tr><td>ความสด</td><td>ห้องว่างและยอดเครดิตต้องเป๊ะ · รายงานช้าได้ 24 ชม.</td></tr>
+</table>
+
+<h3>สมมติฐาน 5 ข้อ</h3>
+<ol>
+<li>โต๊ะแต่ละตัวเป็น space ของตัวเอง (capacity 1)</li>
+<li>สมาชิกบริษัทจ่ายด้วยเครดิต · สมาชิกเดี่ยวจ่ายด้วยบัตร</li>
+<li>รายได้นับที่สาขาที่รับเงิน</li>
+<li>ทุกสาขาเปิดเวลาเดียวกันทุกวัน (08:00–20:00 เวลาท้องถิ่น)</li>
+<li>Q7 นับเฉพาะอุปกรณ์ในห้อง (ของทั้งสาขาอย่าง shower ไม่มีข้อมูลการใช้)</li>
+</ol>
+<div class="warn">ข้อ 1 กับ 3 ยัง <b>รอยืนยันกับอาจารย์</b> (ถามในคาบพรุ่งนี้) แล้วเติม D6 entry 1</div>
+
+<details><summary>เช็กตัวเอง: ทำไมบรรทัด storage ถึงสำคัญที่สุดสำหรับ D5?</summary>
+เพราะ ADR ตัดสินว่า "ต้องมี database ตัวที่สองไหม" จากขนาดและอัตราการเขียน: 0.6–1.1 GB/ปี กับเขียนไม่ถึง 10/วินาที
+ห่างจากเกณฑ์ในชีทแล็บ ("หลายร้อย GB", "หลายพันครั้ง/วินาที") สองหลัก Postgres ตัวเดียวพอ</details>
+
+<!-- ============================================================ D2 -->
+<h2 id="d2">2. D2 Schema: 14 ตาราง และกฎที่ฐานข้อมูลบังคับเอง</h2>
+<div class="big">ใจความของ D2: <b>กฎอยู่ในฐานข้อมูล ไม่ได้อยู่ในแอป</b> ใครจะเขียนข้อมูลเข้ามาทางไหนก็ตาม กฎก็ยังทำงาน
+(อาจารย์พูดเองใน session 5: ถ้าฐานข้อมูลเช็กกฎได้ ให้ฐานข้อมูลเช็ก)</div>
+
+<h3>14 ตาราง แบ่ง 4 กลุ่ม</h3>
+<table>
+<tr><th>กลุ่ม</th><th>ตาราง</th></tr>
+<tr><td>สถานที่</td><td><code>location</code> (timezone, เวลาเปิด-ปิด) · <code>space</code> · <code>currency</code> · <code>exchange_rate</code></td></tr>
+<tr><td>twist</td><td><code>amenity</code> (catalog) · <code>location_amenity</code> · <code>space_amenity</code></td></tr>
+<tr><td>คนและเงิน</td><td><code>company</code> · <code>team_plan</code> · <code>member</code> · <code>credit_transaction</code> (ledger) · <code>payment</code></td></tr>
+<tr><td>เหตุการณ์</td><td><code>booking</code> (ตารางหลัก) · <code>access_event</code> (door + Wi-Fi)</td></tr>
+</table>
+<p><img src="../D2_schema/D2-schema.png" alt="D2 schema diagram"></p>
+
+<h3>สิ่งที่ "เป็นไปไม่ได้" ใน DeskNest</h3>
+<table>
+<tr><th>กฎ</th><th>บังคับด้วย</th><th>ทดสอบ</th></tr>
+<tr><td>ห้องเดียวกันจองซ้อนไม่ได้</td><td><code>EXCLUDE USING gist (space_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &amp;&amp;) WHERE status = 'confirmed'</code></td><td>rule 1–4</td></tr>
+<tr><td>เครดิตติดลบไม่ได้</td><td><code>CHECK (credit_balance &gt;= 0)</code> + trigger <code>credit_tx_apply</code></td><td>rule 5</td></tr>
+<tr><td>ledger แก้/ลบไม่ได้</td><td>trigger <code>credit_tx_append_only</code> (แก้ผิดด้วยแถว adjustment ใหม่)</td><td>rule 22–23</td></tr>
+<tr><td>จองยาวเกิน 12 ชม. หรือจบก่อนเริ่มไม่ได้</td><td><code>CHECK</code> สองตัวบน booking</td><td>rule 6–7</td></tr>
+<tr><td>door event ระบุห้องผิดสาขาไม่ได้</td><td>foreign key คู่ <code>(space_id, location_id)</code></td><td>rule 11</td></tr>
+<tr><td>จองนอกเวลาเปิด หรือข้ามคืนไม่ได้ <span class="pill">16 ธ.ค.</span></td><td>trigger <code>booking_fits_its_space</code> + <code>location_hours_keep_bookings</code></td><td>rule 24–28</td></tr>
+<tr><td>จองห้องที่ปลดแล้ว (inactive) ไม่ได้ <span class="pill">16 ธ.ค.</span></td><td>trigger เดียวกัน</td><td>rule 27</td></tr>
+<tr><td>amenity ชื่อซ้ำต่างตัวพิมพ์ไม่ได้ <span class="pill">16 ธ.ค.</span></td><td><code>UNIQUE INDEX ... (lower(name))</code></td><td>rule 30</td></tr>
+<tr><td>ยกเลิกแล้วได้เครดิตคืนเต็ม <span class="pill">16 ธ.ค.</span></td><td>trigger <code>booking_cancel_refund</code></td><td>rule 31–33, access B17</td></tr>
+</table>
+<p>รวม <b>34 rule tests ผ่านทั้งหมด</b> บนฐานข้อมูลว่าง (<code>work/d2-rule-tests.sql</code>)</p>
+
+<h3>ทำไม <code>'[)'</code>?</h3>
+<p>ช่วงเวลาแบบ "รวมต้น ไม่รวมปลาย" ทำให้ 10:00–11:00 กับ 11:00–12:00 <b>ไม่ชนกัน</b> ห้องจึงจองต่อกันได้พอดี
+ทีมทดสอบขอบนี้จริง (rule 2) ไม่ได้เดาเอา</p>
+
+<h3>ทำไมบางกฎเป็น trigger ไม่ใช่ CHECK?</h3>
+<p><b>CHECK เชื่อถือได้แค่กับคอลัมน์ในแถวของตัวเอง</b> เวลาเปิด-ปิดเก็บอยู่ที่ <code>location</code> แต่การจองอยู่ที่ <code>booking</code>
+(CHECK เรียก function ไปอ่านตารางอื่นได้ก็จริง แต่ Postgres ไม่ตรวจซ้ำเมื่อตารางนั้นเปลี่ยน จึงใช้บังคับกฎข้ามตารางไม่ได้)
+กฎที่ต้องดูสองตารางจึงต้องเป็น trigger และต้องเฝ้า <b>สองฝั่ง</b>: ตอนจอง (<code>booking_fits_its_space</code>) และตอนสาขาเปลี่ยนเวลาเปิด-ปิด (<code>location_hours_keep_bookings</code>) ส่วน trigger เวลาเปิด-ปิดเป็นแบบ <b>AFTER</b> เพื่อให้ CHECK กับ EXCLUDE ของแถวรายงานก่อน
+และถ้า trigger โยน error ทั้ง statement ถูกยกเลิก รวมถึงการหักเครดิตที่อยู่ใน statement เดียวกัน</p>
+
+<h3>รูโหว่ที่เจอระหว่างทดสอบ (เรื่องดีไว้เล่า)</h3>
+<p>trigger ตัวแรก (จาก S12 AI pair block) เช็กแค่ "เวลา" ของต้นและปลาย จึงปล่อย <b>19:00 → 07:00 วันรุ่งขึ้น</b> ผ่าน
+เพราะ 19:00 ≥ 08:00 และ 07:00 ≤ 20:00 ทั้งคู่ แก้ด้วยเงื่อนไขเพิ่ม: <b>วันที่ท้องถิ่นของต้นและปลายต้องเป็นวันเดียวกัน</b>
+<code>checks.sql</code> ก็มีจุดบอดเดียวกัน จึงแก้ด้วย</p>
+
+<h3>Normal form</h3>
+<p>ทั้ง schema เป็น <b>3NF</b> และมีสองเรื่องที่ต้องแยกให้ออก:</p>
+<ul>
+<li><b><code>company.credit_balance</code> = ข้อมูลที่คำนวณได้ แต่ตั้งใจเก็บไว้ (denormalisation)</b> เป็นผลรวมของ ledger
+เก็บไว้เพราะ Q2 ต้องเป๊ะแบบ real time และกฎ "ห้ามติดลบ" จะได้เป็น CHECK บนแถวเดียว trigger อัปเดตมันใน transaction เดียวกับ ledger
+และ <code>checks.sql</code> ตรวจว่ายังเท่ากัน <b>แต่นี่ไม่ใช่การผิด 3NF</b> เพราะ <code>company_id → credit_balance</code> ขึ้นกับ key โดยตรง
+มันคือความซ้ำซ้อนระหว่างตาราง ไม่ใช่ transitive dependency ในตาราง</li>
+<li><b>จุดที่ผิด 3NF จริงคือ <code>location.currency_code</code></b> ด้วยกฎของ DeskNest ที่ว่าแต่ละประเทศมีสกุลเงินที่ใช้เก็บเงินสกุลเดียว
+<code>country_code → currency_code</code> เกิดขึ้น และ <code>country_code</code> ไม่ใช่ key จึงเป็น transitive dependency
+ทีมยอมไว้เพราะมีแค่ 3 สาขาที่ไม่เปลี่ยน การแยกตารางประเทศจะเพิ่ม join ให้ทุก query รายได้ และ <code>currency_code</code> ยังเป็น foreign key อยู่ พิมพ์ผิดไม่ได้</li>
+</ul>
+<div class="warn">สไลด์ 5, <code>D2-normal-form.md</code> และ defence notes เคยเรียก credit_balance ว่า "the one place we broke 3NF" <b>แก้แล้ว 16 ธ.ค.</b> (D6 entry 15) ถ้าอาจารย์ถามว่า "มันผิด 3NF ตรงไหน" คำตอบคือ <b>มันไม่ได้ผิด</b> มันคือ derived data ที่ตั้งใจเก็บไว้</div>
+
+<div class="ask"><div class="lab">ถ้าอาจารย์ถาม: "ทำไมเก็บ credit_balance ในเมื่อคำนวณจาก ledger ได้?"</div>
+<p class="en">"It is stored derived data, a redundancy we keep on purpose. It is not a 3NF violation, since it depends only on company_id.
+We keep it because Q2 must be exact in real time, and because 'never below zero' can then be a CHECK on one row.
+A trigger writes it in the same transaction as the ledger row, and checks.sql reconciles the two.
+Our real departure from 3NF is location.currency_code, which follows from country_code; we tolerate it with three locations."</p></div>
+
+<details><summary>เช็กตัวเอง: ถ้าย้ายกฎเวลาเปิด-ปิดไปเช็กในแอปแทน จะเสียอะไร?</summary>
+ใครก็ตามที่เขียนข้อมูลโดยไม่ผ่านแอป (owner, migration, script, แอปเวอร์ชันอื่น) จะจองตี 3 ได้ และไม่มีอะไรหยุด
+ก่อนวันที่ 16 ธ.ค. DeskNest เป็นแบบนั้นจริง: ลอง insert ตี 3 แล้วเข้าไปได้</details>
+
+<!-- ============================================================ access -->
+<h2 id="access">2b. สิทธิ์: role ห้าแบบ กับ row-level security</h2>
+<div class="big">Session 11 อาจารย์ขอให้ทุกทีม "enable row level security" DeskNest มี <b>role 5 แบบ</b> (หนึ่ง role ต่อผู้ใช้ใน D1)
+และเปิด RLS บน 10 ตาราง ด้วย 24 policies · ทดสอบ <b>45 ข้อผ่านทั้งหมด</b></div>
+<table>
+<tr><th>role</th><th>เห็น</th><th>ทำได้</th></tr>
+<tr><td>member</td><td>การจองของตัวเอง, แถวสมาชิกของตัวเอง, ห้องทั้งหมด</td><td>จองผ่าน <code>book_space()</code> · ยกเลิกการจองของตัวเองที่ยังไม่เริ่ม</td></tr>
+<tr><td>company admin</td><td>บริษัทตัวเอง: ยอด, ledger, payment, พนักงาน</td><td>อ่านอย่างเดียว</td></tr>
+<tr><td>location manager</td><td>การจองและ door events ของสาขาตัวเอง · ชื่อสมาชิก (ไม่เห็นอีเมล)</td><td>แก้ห้อง ราคา อุปกรณ์ของสาขาตัวเอง</td></tr>
+<tr><td>finance</td><td>เงินทั้งหมด ไม่เห็นตาราง member</td><td>อ่านอย่างเดียว</td></tr>
+<tr><td>door</td><td>ไม่เห็นอะไรเลย</td><td>insert event อย่างเดียว</td></tr>
+</table>
+<p>สองการตัดสินใจของทีม: manager เห็นชื่อแต่ไม่เห็นอีเมล (Q4 ต้องรู้ว่าใครไม่มา) · company admin อ่านอย่างเดียว
+เพื่อให้ <b>คนที่ได้ประโยชน์จากเครดิต สร้างเครดิตเองไม่ได้</b></p>
+<p><b>สามจุดที่ต้องอธิบายได้:</b></p>
+<ul>
+<li><b>owner ข้าม RLS</b> (เว้นแต่ตั้ง <code>FORCE ROW LEVEL SECURITY</code>) ส่วน superuser กับ role ที่มี <code>BYPASSRLS</code> ข้ามเสมอ แอปจึงห้าม login เป็น owner</li>
+<li><code>book_space()</code> เป็น <code>SECURITY DEFINER</code> รันด้วยสิทธิ์ owner จึงไม่โดน RLS กรอง เลยไม่รับ member id เป็น argument จากคำขอ แต่อ่านจาก <code>app.member_id</code> ที่ <b>server ของแอปตั้งหลัง login แล้ว</b> (ดูข้อจำกัดด้านล่าง: ค่านี้ไม่ใช่ตัวตนที่ยืนยันแล้ว)</li>
+<li>refund ตอนยกเลิกก็เป็น <code>SECURITY DEFINER</code>: member ไม่มีสิทธิ์เขียน ledger ถ้าเป็น trigger ธรรมดา การยกเลิกจะล้มด้วย "permission denied for table credit_transaction" (ลองแล้ว)</li>
+</ul>
+<div class="warn">ข้อจำกัดที่ต้องพูดตรง ๆ: <b>ฐานข้อมูลเชื่อ server</b> <code>app.member_id</code> เป็นแค่ setting ธรรมดา
+ใครต่อฐานข้อมูลตรงด้วย role member ก็ <code>SET app.member_id</code> เป็นใครก็ได้ การป้องกันจึงได้ผลเฉพาะตอนที่มีแค่ server ของแอปที่ต่อเข้ามา
+Supabase ก็คล้ายกัน: <code>auth.uid()</code> ไม่ได้ตรวจลายเซ็นเอง แต่อ่าน claim ของ JWT ที่ PostgREST ตรวจมาแล้ว
+ถ้าต้องกันคนที่ต่อ SQL ตรง ต้องใช้ตัวตนระดับฐานข้อมูลที่ยืนยันแยก หรือตรวจลายเซ็น token ในฐานข้อมูลเอง โดยที่ผู้เรียกไม่มีกุญแจเซ็น</div>
+<details><summary>เช็กตัวเอง: ถ้าสร้าง view ธรรมดาครอบตาราง booking แล้ว grant ให้ member จะเกิดอะไรกับ RLS?</summary>
+view ธรรมดาอ่านตารางด้วยสิทธิ์ของ owner ของ view ถ้า owner คนนั้นเป็นเจ้าของตาราง RLS จะถูกข้าม member จะเห็นทุกแถวผ่าน view
+(DeskNest ใช้จุดนี้โดยตั้งใจกับ <code>space_busy</code>: ให้เห็นว่าห้องไหนไม่ว่างช่วงไหน แต่ไม่โชว์ว่าใครจอง) แล็บ 13 ของคาบก็เจอเรื่องเดียวกัน</details>
+
+<!-- ============================================================ D3 -->
+<h2 id="d3">3. D3 ข้อมูลและคำถาม: ทำไมเชื่อคำตอบได้</h2>
+<div class="big">D3 พิสูจน์ว่า schema ตอบคำถามทั้ง 8 ข้อได้จริง บนข้อมูลขนาดสมจริง และ <b>ทุกคำตอบมี query ที่สองที่ไปถึงตัวเลขเดียวกันด้วยอีกทาง</b></div>
+<h3>ข้อมูล (seed)</h3>
+<ul>
+<li>46,553 bookings ใน 91 วัน (ประมาณ 40% ของเพดาน busy day)</li>
+<li><b>ได้ผลเดิมทุกครั้งที่ build:</b> ไม่มี <code>random()</code> ใช้ md5 ของ key แทน และตั้ง time zone ไว้หัวไฟล์ (เคยพังบน server UTC จนแก้แล้ว: D6 entry 9)</li>
+<li>build จากว่างถึงเสร็จ 3.3 วินาที (วัดบน Homebrew ก่อนมี trigger) · บน Docker เครื่องนี้ ~10–12 วินาที</li>
+</ul>
+<h3><code>checks.sql</code>: 7 invariants ต้องเป็น 0 ทุกข้อ</h3>
+<p>ยอดไม่ตรง ledger · เครดิตติดลบ · จองนอกเวลา · จองซ้อน · จองห้อง inactive · payment ไม่มีอัตราแลกเปลี่ยน · door event ผิดสาขา
+<br>5 ข้อในนี้ฐานข้อมูลบังคับเองแล้ว (EXCLUDE, CHECK + trigger, foreign key คู่, trigger เวลาเปิด-ปิด) ข้อ payment เป็นแค่การตรวจ
+ส่วนข้อห้อง inactive: trigger กันการจองใหม่ได้ แต่ถ้าปลดห้องที่มีการจองอยู่แล้ว บรรทัดนี้จะไม่เป็น 0 และกลายเป็นรายการที่ต้องตามยกเลิก</p>
+<h3>คำตอบที่เคยผิด (เจอเพราะตรวจ ไม่ใช่เพราะอ่านซ้ำ)</h3>
+<ul>
+<li><b>Q6</b> เอายอด ณ วันหนึ่ง ไปหารด้วยอัตราใช้ที่วัดถึงอีกวัน → บริษัท 2 ใน 3 ที่ตอบออกมาผิด</li>
+<li><b>Q3</b> เริ่ม <code>FROM booking</code> เลยมองไม่เห็นห้อง-สัปดาห์ที่ไม่มีการจองเลย 26 จาก 780 (ซึ่งคือห้องที่ manager อยากเห็นที่สุด)</li>
+</ul>
+<h3>Index: วัดก่อน แล้วค่อยตัดสินใจ</h3>
+<table>
+<tr><th></th><th>index</th><th>ก่อน → หลัง</th><th>ผล</th></tr>
+<tr><td>Q3</td><td><code>booking (space_id, starts_at) INCLUDE (ends_at) WHERE status = 'confirmed'</code></td><td>pages 2,929 → 108 · 3.801 → 3.309 ms</td><td>เก็บ: covering + partial = Index Only Scan, Heap Fetches 0</td></tr>
+<tr><td>Q6</td><td><code>credit_transaction (created_at) WHERE kind IN ('booking','refund')</code></td><td>rows 39,201 (ทิ้ง 27,574) → 11,627 · 5.366 → 1.593 ms</td><td>เก็บ</td></tr>
+<tr><td>Q4</td><td><code>access_event (member_id, location_id, occurred_at)</code></td><td>5,392 kB บนตาราง 10 MB · planner ไม่เลือกเมื่อดูทั้งช่วง</td><td><b>ไม่เก็บ</b> และเขียนว่าจะวัดใหม่เมื่อไหร่</td></tr>
+<tr><td>Q1</td><td>ไม่ต้องสร้างเพิ่ม</td><td>GiST ของ EXCLUDE ตอบใน 0.158 ms</td><td>constraint ตัวเดียวได้ทั้งกฎและการค้นหา</td></tr>
+</table>
+<p><b>Q3 เวลาแทบไม่ลด เพราะอะไร?</b> ตาราง 10 MB อยู่ใน cache 128 MB ทั้งก้อน หน้าที่ประหยัดได้จึง "อ่านฟรี" อยู่แล้ว
+ทีมเลยดู <b>Buffers</b> (จำนวนหน้า) แทนเวลา เพราะเป็นตัวเลขที่ยังมีความหมายเมื่อวันหนึ่งตารางใหญ่เกิน cache</p>
+<p><b>เรื่องที่ไม่คาด:</b> index ของ Q3 ทำให้ Q1 <b>ช้าลงราว 8 เท่า</b> (1.473 ms) เพราะ <code>(space_id, starts_at)</code> เช็กการ "ซ้อน" ไม่ได้
+ต้องอ่านการจองทั้ง 225 รายการของห้องนั้น ในขณะที่ GiST อ่านแค่ตัวที่ชน planner ยังเลือกตัวช้าเพราะประมาณจำนวนแถวผิด ทีมเลือกเก็บไว้และพูดถึง trade-off นี้ตรง ๆ</p>
+<div class="warn">ตัวเลขของ Q4 ใน <code>defence-notes.md</code> (48.7 / 53.9 ms) กับบนสไลด์ 10 (63.295 / 57.720 ms) มาจาก <b>คนละรอบการรัน</b>
+ตอน defence ให้ใช้ตัวเลขบนสไลด์ แล้วบอกว่าเวลาแต่ละรอบไม่เท่ากัน</div>
+<details><summary>เช็กตัวเอง: "Heap Fetches: 0" แปลว่าอะไร และต้องมีเงื่อนไขอะไร?</summary>
+แปลว่าคำตอบมาจาก index ล้วน ไม่ต้องเปิดตาราง (Index Only Scan) ได้เพราะ index มีทุกคอลัมน์ที่ query ต้องใช้ (<code>INCLUDE (ends_at)</code>)
+และ visibility map บอกว่าหน้านั้น all-visible (เช่น หลัง VACUUM) ไม่อย่างนั้นยังต้องไปเช็กที่ตาราง</details>
+
+<!-- ============================================================ D4 -->
+<h2 id="d4">4. D4 Critical write: จองกับหักเครดิตใน statement เดียว</h2>
+<div class="big">คนสองคนกดจองห้องเดียวกันพร้อมกัน <b>ต้องสำเร็จได้คนเดียว</b> และเครดิตต้องย้ายไปพร้อมการจอง หรือไม่ย้ายเลย</div>
+<pre><code>WITH new_booking AS (
+    INSERT INTO booking (space_id, member_id, starts_at, ends_at)
+    VALUES (...) RETURNING booking_id, space_id, member_id, starts_at, ends_at
+)
+INSERT INTO credit_transaction (company_id, booking_id, kind, delta)
+SELECT m.company_id, nb.booking_id, 'booking', -(credits_per_hour × ชั่วโมง)
+FROM new_booking nb JOIN member m USING (member_id) JOIN space sp USING (space_id)
+WHERE m.company_id IS NOT NULL;   -- สมาชิกเดี่ยวจ่ายบัตร ไม่มีการหักเครดิต</code></pre>
+<p><b>สิ่งที่เกิดใน statement เดียว ตามลำดับ:</b></p>
+<div class="flow"><span>insert booking</span><b>→</b><span>EXCLUDE เช็กการซ้อน</span><b>→</b><span>trigger เช็กเวลาเปิด + ห้อง active</span><b>→</b>
+<span>insert ledger (หักเครดิต)</span><b>→</b><span>trigger อัปเดต credit_balance</span><b>→</b><span>CHECK ≥ 0</span></div>
+<p>พลาดตรงไหนก็ตาม ทั้ง statement ถูกยกเลิก ไม่มีทางเหลือ "หักเงินแล้วแต่ไม่มีการจอง"</p>
+
+<h3>ผลทดสอบจากสอง session พร้อมกัน</h3>
+<table>
+<tr><th>test</th><th>ผล</th></tr>
+<tr><td>0 สมาชิกเดี่ยว</td><td>1 booking, 0 debit, ยอดไม่ขยับ</td></tr>
+<tr><td>1 ห้องเดียวกัน เวลาซ้อน</td><td>B <b>รอ</b> จน A commit แล้วโดน EXCLUDE ปฏิเสธ · 1 booking, 1 debit</td></tr>
+<tr><td>2 มี 20 เครดิต จองสองครั้ง ครั้งละชั่วโมง</td><td>B รอที่แถว company แล้ว CHECK ปฏิเสธยอด -20 · 1 booking</td></tr>
+<tr><td>3 จอง 30 เครดิตแต่มี 20</td><td>rollback ทั้งหมด · 0 booking, ยอดยังเป็น 20</td></tr>
+</table>
+<p><b>ทำไม B ต้องรอ ไม่ใช่ล้มทันที?</b> ตอน B มาถึง แถวของ A ยังไม่ commit Postgres ยังไม่รู้ว่าจะชนจริงไหม (A อาจ rollback ก็ได้)
+B จึงรอ: ถ้า A commit B ล้ม (23P01) ถ้า A rollback B ได้ห้อง (ในการรันที่บันทึกไว้ B ถูกปฏิเสธ 1 มิลลิวินาทีหลัง A commit)</p>
+
+<h3>Deadlock ที่เจอเพราะวัด</h3>
+<p>ร่างแรกเขียนว่า "จองทีละห้องไม่มีทาง deadlock" <b>ผิด</b> Postgres ใส่ entry ของ index ก่อน แล้วค่อยเช็กการชน
+สอง session จึงอาจต่างคนต่างใส่ แล้วต่างคนต่างรออีกฝ่าย วัดด้วย pgbench ได้ <b>29 ครั้งใน 5,311</b> (ราว 1 ใน 200)
+ความถูกต้องไม่เสีย Postgres ฆ่าฝั่งหนึ่ง ห้องยังมีการจองเดียว แต่ <b>แอปต้อง retry เมื่อเจอ 40P01</b></p>
+<p><b>retry อะไร?</b> retry ทั้ง transaction ไม่ใช่แค่ statement เดียว และรอบ retry อาจล้มด้วย 23P01 ได้ ถ้าอีกฝั่ง commit ไปแล้ว
+ซึ่งเป็นผลที่ถูก เพราะห้องถูกจองไปจริง ๆ</p>
+<div class="ask"><div class="lab">ถ้าอาจารย์ถาม: "มี deadlock ไหม?"</div>
+<p class="en">"Yes, and we have one. Two people booking the same room at the same instant can deadlock inside the exclusion check,
+because Postgres writes the index entry before it checks it. Postgres kills one of them, the room still ends with one booking,
+and our app has to retry on error 40P01."</p></div>
+
+<h3>ACID ในภาษาของ DeskNest</h3>
+<table>
+<tr><td><b>Atomicity</b></td><td>ทุกอย่างใน transaction เกิดทั้งหมดหรือไม่เกิดเลย การจองกับการหักเครดิตจึงไม่มีทางเกิดแค่ครึ่งเดียว</td></tr>
+<tr><td><b>Consistency</b></td><td>transaction พาฐานข้อมูลจากสถานะที่ตรงตาม constraint และ invariant ไปสู่อีกสถานะที่ยังตรงอยู่ เช่น ยอดยังไม่ติดลบ และห้องไม่ถูกจองซ้อน</td></tr>
+<tr><td><b>Isolation</b></td><td>กำหนดว่า transaction ที่รันพร้อมกันจะเห็นผลของกันและกันได้แค่ไหน ซึ่งขึ้นกับระดับ: SERIALIZABLE ให้ผลเหมือนรันทีละอันตามลำดับใดลำดับหนึ่ง
+ส่วน READ COMMITTED (ค่า default ของ Postgres) กัน dirty read ได้ แต่ยังเกิด non-repeatable read กับ phantom ได้</td></tr>
+<tr><td><b>Durability</b></td><td>เมื่อ COMMIT ตอบกลับแล้ว ข้อมูลรอดแม้เครื่องดับ (ภายใต้ค่า default ที่ทนทาน คือ fsync และ synchronous_commit เปิดอยู่)</td></tr>
+</table>
+<p class="src">ประโยคเรื่อง isolation ใน <code>defence-notes.md</code> แก้ให้ตรงกับตารางนี้แล้ว (16 ธ.ค.)</p>
+
+<h3>ยกเลิกแล้วเครดิตคืน <span class="pill">16 ธ.ค.</span></h3>
+<p>เมื่อ booking เปลี่ยนจาก confirmed เป็น cancelled trigger จะเขียน <b>refund = debit กลับด้าน เต็มจำนวน</b> ใน statement เดียวกัน
+ไม่เกินหนึ่งครั้งต่อการจอง ข้อมูล seed กับ Q6 สมมติแบบนี้มาตั้งแต่แรก แต่ก่อนวันที่ 16 ฐานข้อมูลไม่ได้ทำจริง</p>
+<details><summary>เช็กตัวเอง: ทำไมต้องเป็น statement เดียว ไม่ใช่สอง statement ใน transaction เดียว?</summary>
+สอง statement ใน transaction เดียวก็ all-or-nothing ได้ถ้าแอปเขียนถูก แต่ statement เดียวทำให้ <b>การหักเครดิตไม่มีทางเกิดโดยไม่มีการจอง</b>
+แม้แอปลืม BEGIN/COMMIT และเอา booking_id ที่เพิ่งสร้างมาใช้ได้ทันทีผ่าน <code>RETURNING</code></details>
+
+<!-- ============================================================ D5 -->
+<h2 id="d5">5. D5 ADR: ทำไมใช้ Postgres ตัวเดียว</h2>
+<div class="big">ทางเลือกมีสามทาง: Postgres อย่างเดียว · Postgres + Redis (ค้นห้องว่าง) · Postgres + DuckDB (รายงาน)
+<b>เลือก Postgres อย่างเดียว เพราะตัวเลข</b></div>
+<table>
+<tr><th>ทางเลือก</th><th>ทำไมไม่เลือก / ทำไมเลือก</th></tr>
+<tr><td>Redis</td><td>Q1 และ Q2 ต้องเป๊ะ cache ของห้องว่างคือ cache ของสิ่งที่ห้าม stale ที่สุด อาจบอกว่า "ว่าง" ทั้งที่ constraint บอกว่าไม่ว่าง</td></tr>
+<tr><td>DuckDB</td><td>ความสดไม่ใช่ปัญหา (รายงานช้าได้ 24 ชม.) ปัญหาคือ Q4 ต้อง join การจอง เลยต้อง copy <code>booking</code> ไปด้วย จะมี booking สองชุด ทั้งที่เป็นตารางที่ critical write พึ่งอยู่</td></tr>
+<tr><td><b>Postgres</b></td><td>0.55–2.2 GB/ปี เทียบเกณฑ์ "หลายร้อย GB" · เขียนต่ำกว่า 10/วินาที เทียบ "หลายพัน" ห่างกันสองหลัก · booking กับเครดิตอยู่ transaction เดียว · backup ระบบเดียว</td></tr>
+</table>
+<h3>RPO / RTO</h3>
+<p><b>RPO 1 นาที · RTO 4 ชั่วโมง</b> ทำได้ด้วย point-in-time recovery (base backup รายวัน + WAL) และซ้อม restore จับเวลาทุกเดือน</p>
+<ul>
+<li><b>ทำไม 4 ชั่วโมงรับได้:</b> ไม่มีใครตกอยู่ในอันตรายระหว่างรอจองโต๊ะ (ต่างจากนัดคลินิก) เสียหายสูงสุดราวหนึ่งในสามของวันทำการ 12 ชั่วโมง และคนที่อยู่ในตึกแล้วยังทำงานต่อได้</li>
+<li><b>PITR ทำงานยังไง:</b> base backup บวก WAL ที่เก็บไว้ต่อเนื่องไม่ขาด ตั้งแต่เริ่ม base backup จนถึงจุดที่จะ restore แล้ว restore <b>ทั้ง cluster</b> ไปยังเวลาที่เลือก
+ทุก transaction ที่ commit แล้วจะกลับมาทั้งก้อนหรือไม่กลับมาเลย การจองกับ debit จึงกลับมาด้วยกัน (ส่วน <code>pg_dump</code> เสียทุกอย่างหลังจังหวะที่ dump)</li>
+<li><b>ทำไมฐานข้อมูลเดียวช่วยตอน restore:</b> restore ครั้งเดียวพาทุกตารางกลับไปที่จังหวะเดียวกัน <code>credit_balance</code> จึงยังเท่ากับ ledger (ถ้าตอนนั้นเท่ากันอยู่)
+ถ้ามีสองระบบ จะต้อง restore สองที่ให้ตรงจังหวะกัน</li>
+<li><b>"1 นาที" มาจากไหน:</b> เป็น<b>การตัดสินใจทางธุรกิจ</b>ว่ายอมเสียงานล่าสุดได้แค่ไหน ไม่ได้มาจาก invariant ของยอดเครดิต เพราะ PITR ไปจุดไหนก็ได้ผลที่ตรงตาม transaction อยู่แล้ว
+(<code>defence-notes.md</code> เคยให้เหตุผลว่า "1 นาทีเพราะ balance ต้องเท่ากับ ledger" แก้แล้ว 16 ธ.ค.)</li>
+<li><b>ช่องโหว่ที่ยอมรับ:</b> แพ็กเกจ managed ตอนนี้มี backup รายวันอย่างเดียว วันนี้จึงอาจเสียได้ถึง 24 ชม. ตัดสินใจ (15 ธ.ค.) ว่าจะซื้อ PITR ก่อนเปิดใช้จริง</li>
+</ul>
+<h3>เมื่อไหร่ต้องคิดใหม่</h3>
+<p>Q1 p95 เกิน 50 ms ตอน 09:00 · <code>access_event</code> เกิน 100 MB (เริ่มแย่ง cache 128 MB) · เกิน 50 ล้านแถว หรือรายงานรายสัปดาห์เกิน 10 วินาที</p>
+<h3>ADR-2: amenity เป็นตารางเชื่อม ไม่ใช่ JSONB</h3>
+<p>Q7 ต้อง group ตาม amenity ทุกห้องต้องชี้ไปที่ catalog ตัวเดียวกัน foreign key กันพิมพ์ผิด และ unique index บน <code>lower(name)</code>
+(เพิ่ม 16 ธ.ค.) กัน "projector" กับ "Projector" ซ้อนกัน ถ้าวันหนึ่งอุปกรณ์มีคุณสมบัติต่างกันตามชนิด (ขนาดจอ) ค่อยเพิ่ม <code>details jsonb</code> ใน <code>space_amenity</code></p>
+<div class="ask"><div class="lab">ถ้าอาจารย์ถาม: "RPO กับ RTO ของคุณคือเท่าไหร่ และทำไม?"</div>
+<p class="en">"RPO one minute and RTO four hours, met by point-in-time recovery: a daily base backup plus the WAL, and a restore we time every month.
+Four hours is acceptable because nobody is at risk while a desk booking waits. Today our plan only has daily backups, so we could lose up to a day;
+we decided to buy point-in-time recovery before real bookings."</p></div>
+<details><summary>เช็กตัวเอง: ทำไม Redis ถึงอันตรายกว่า DuckDB สำหรับเคสนี้?</summary>
+Redis จะไปอยู่หน้า Q1 ซึ่งต้องเป๊ะแบบ real time cache ที่ stale อาจบอกว่าห้องว่างทั้งที่ไม่ว่าง ส่วน DuckDB อยู่หลังรายงานที่ช้าได้ 24 ชม.
+เหตุผลที่ไม่ใช้ DuckDB จึงไม่ใช่ความสด แต่เป็นการต้องมี booking สองชุด</details>
+
+<!-- ============================================================ D6 -->
+<h2 id="d6">6. D6 AI log: ใช้ AI ยังไง และจับผิดมันได้ตรงไหน</h2>
+<div class="big">15 entries (brief ขอ 5) ทุก entry บอก: ถามอะไร · เก็บหรือเปลี่ยนอะไร · <b>ตรวจยังไง</b>
+จุดแข็งคือ AI ผิดหลายครั้ง และทีมจับได้ด้วย <b>การรัน</b> ไม่ใช่ด้วยการอ่าน</div>
+<ul>
+<li>seed บอกว่ารันกี่ครั้งก็ได้ข้อมูลเดิม แต่พอรันบน server UTC ได้ตัวเลขต่างไป (entry 9)</li>
+<li>trigger เวลาเปิด-ปิดของ S12 ปล่อยการจองข้ามคืนผ่าน (entry 11)</li>
+<li>ADR ร่างแรกมีเหตุผลที่ผิดหนึ่งข้อ จับได้โดย model สองตัวจากอีกค่าย (entry 7–8)</li>
+<li>สคริปต์ demo ร่างแรกจองชนการจองที่มีอยู่ใน seed เลยโชว์เรื่องสอง session ไม่ได้ (entry 14)</li>
+<li>การตรวจหน้านี้เจอคำพูดผิดสามจุดใน deliverable เอง (3NF, auth.uid(), ACID/RPO) แก้แล้ว (entry 15)</li>
+</ul>
+<div class="warn">entry 1 ยังมีช่องว่าง "fill in after Checkpoint 1" ต้องเติมหลังได้ feedback จากอาจารย์</div>
+
+<!-- ============================================================ D7 -->
+<h2 id="d7">7. D7 Defence และ live demo</h2>
+<p>นำเสนอ 15 นาที (ทุกคนต้องพูด) · คำถาม 10 นาที · ต่อด้วยคำถามเดี่ยวคนละ ~2 นาที (15 คะแนน)</p>
+<table class="tl">
+<tr><th>เวลา</th><th>จอ</th><th>เนื้อหา</th></tr>
+<tr><td>0–2</td><td>สไลด์ 1–3</td><td>เคส, คำถาม 8 ข้อ, ตัวเลข</td></tr>
+<tr><td>2–6</td><td>สไลด์ 4–5</td><td>schema, normal form</td></tr>
+<tr><td>6–9</td><td>terminal</td><td><code>1-queries.sql</code>: ข้อมูล → Q1 → 7 invariants → ฐานข้อมูลปฏิเสธ → RLS</td></tr>
+<tr><td>9–12</td><td>สไลด์ 6 → สอง terminal → 7–8</td><td>สองคนจอง Room 8A 14:00–15:00 พร้อมกัน: B รอ แล้วโดนปฏิเสธ</td></tr>
+<tr><td>12–15</td><td>สไลด์ 9–12</td><td>index (ตัวเลขที่บันทึกไว้), ADR, สิ่งที่เคยผิด</td></tr>
+</table>
+<p>ขั้นตอนเต็มอยู่ใน <code>D7_slides/demo/README.md</code> เตรียมด้วย <code>bash D7_slides/demo/0-prepare.sh</code> (12 วินาที ใช้ reset ด้วย)
+<b>ห้ามรัน EXPLAIN หรือ test 4–5 สด</b> เพราะผลเปลี่ยนตามเครื่องและตามรอบ</p>
+
+<!-- ============================================================ self-test -->
+<h2 id="test">8. ทดสอบตัวเองก่อนวันศุกร์</h2>
+<p>ตอบออกเสียงเป็นภาษาอังกฤษก่อน แล้วค่อยกดดูคำตอบ ถ้าข้อไหนตอบไม่ได้ ให้กลับไปอ่านส่วนนั้น</p>
+<details><summary>1. ทำไม 10:00–11:00 กับ 11:00–12:00 ของห้องเดียวกันไม่ชนกัน?</summary>เพราะช่วงเป็น <code>'[)'</code> รวมต้น ไม่รวมปลาย 11:00 ของการจองแรกไม่ได้อยู่ในช่วง ทดสอบแล้วใน rule 2</details>
+<details><summary>2. การจองที่ cancelled ทำไมไม่กันห้อง?</summary>EXCLUDE มี <code>WHERE status = 'confirmed'</code> เป็น constraint แบบ partial ที่ดูเฉพาะการจองที่ยังมีผล (rule 3)</details>
+<details><summary>3. ทำไม session B ต้องรอ แทนที่จะล้มทันที?</summary>แถวของ A ยังไม่ commit A อาจ rollback ได้ Postgres จึงรอให้รู้ผลก่อน A commit แล้ว B ล้ม (23P01) A rollback แล้ว B ได้ห้อง</details>
+<details><summary>4. ทำไม credit_balance ติดลบไม่ได้ แม้สองคนในบริษัทเดียวกันจองพร้อมกัน?</summary>ทุกการหักเครดิตไป UPDATE แถว company ใน transaction เดียวกัน คนที่สองต้องรอ lock ของแถวนั้น แล้วคำนวณจากยอดใหม่ ถ้าติดลบ CHECK ปฏิเสธ และการจองถูกยกเลิกไปด้วย (D4 test 2)</details>
+<details><summary>5. ทำไมกฎเวลาเปิด-ปิดเป็น trigger ไม่ใช่ CHECK?</summary>CHECK เห็นแค่แถวตัวเอง เวลาเปิด-ปิดอยู่ที่ตาราง location ส่วนการจองอยู่ที่ booking</details>
+<details><summary>6. owner ของตารางเห็นข้อมูลแบบไหนเมื่อเปิด RLS?</summary>เห็นทุกแถว owner ข้าม RLS เว้นแต่ตั้ง FORCE ROW LEVEL SECURITY ส่วน superuser กับ role ที่มี BYPASSRLS ข้ามเสมอแม้ตั้ง FORCE แอปจึงห้าม login เป็น owner</details>
+<details><summary>7. book_space() ทำไมไม่รับ member_id เป็น argument และแบบนี้ปลอดภัยแค่ไหน?</summary>มันรันด้วยสิทธิ์ owner (SECURITY DEFINER) จึงไม่โดน RLS กรอง ถ้ารับ member_id จากคำขอ ผู้ใช้จะจองในนามคนอื่นได้ จึงอ่านจาก <code>app.member_id</code> ที่ server ของแอปตั้งหลัง login แทน แต่ค่านี้ไม่ใช่ตัวตนที่ยืนยันแล้ว ใครต่อ DB ตรงด้วย role member ก็ SET เองได้ จึงปลอดภัยเท่าที่มีแค่ server ที่ต่อเข้ามา</details>
+<details><summary>8. Q1 ทำไมไม่ต้องมี index ของตัวเอง?</summary>EXCLUDE สร้าง GiST index บน (space_id, ช่วงเวลา) ไว้แล้ว index นั้นตอบคำถาม "ช่วงนี้ซ้อนไหม" ได้ใน 0.158 ms constraint ตัวเดียวได้ทั้งกฎและการค้นหา</details>
+<details><summary>9. ทำไมไม่เก็บ index ของ Q4?</summary>5,392 kB บนตาราง 10 MB และ planner ไม่เลือกใช้เมื่อดูทั้งช่วง ตารางทั้งก้อนอยู่ใน cache หน้าที่จะประหยัดได้จึงอ่านฟรีอยู่แล้ว ค่อยวัดใหม่เมื่อ access_event เกิน 100 MB</details>
+<details><summary>10. RPO 1 นาที ทำได้ด้วยอะไร และวันนี้ทำได้จริงไหม?</summary>ด้วย PITR (base backup + WAL) วันนี้ยังทำไม่ได้ แพ็กเกจมีแค่ backup รายวัน เสียได้ถึง 24 ชม. ตัดสินใจแล้วว่าจะซื้อ PITR ก่อนเปิดใช้จริง</details>
+<details><summary>11. ทำไมไม่ใช้ Redis?</summary>Q1 กับ Q2 ต้องเป๊ะแบบ real time cache ที่ stale อาจบอกว่าห้องว่างทั้งที่ไม่ว่าง และที่ load แค่นี้ Q1 ใช้เวลา DB ราว 15 ms ต่อวินาทีเท่านั้น</details>
+<details><summary>12. ยกเลิกการจองแล้วเครดิตไปไหน?</summary>trigger เขียน refund เท่ากับ debit เต็มจำนวนใน statement เดียวกัน แล้ว credit_tx_apply คืนยอด ไม่เกินหนึ่งครั้งต่อการจอง การจองที่จ่ายบัตรไม่มี debit เลยไม่มี refund</details>
+<details><summary>13. credit_balance ผิด 3NF ไหม?</summary>ไม่ผิด มันขึ้นกับ company_id ซึ่งเป็น key มันคือ derived data ที่ตั้งใจเก็บ (denormalisation) จุดที่ผิด 3NF จริงคือ location.currency_code ที่ขึ้นกับ country_code</details>
+
+<!-- ============================================================ about -->
+<h2 id="about">ที่มาของหน้านี้</h2>
+<p class="src">เนื้อหาเรื่องโปรเจกต์มาจากไฟล์ใน repo ที่ commit <code>f81e314</code> (16 ธ.ค.): D1-requirements.md, D2-schema.sql, D2-access.md, D2-normal-form.md,
+D3-performance.md, checks.out.txt, queries.sql, D4-critical-write.md, two-session-test.out.txt, D5-adr.md, D6-ai-log.md, D7-slides.md, defence-notes.md, demo/README.md
+และผลการรันบน PostgreSQL 17.12 วันที่ 16 ธ.ค. (rule tests 34 ผ่าน, access tests 45 ผ่าน)
+<br><b>Gate ความถูกต้อง (6a):</b> ข้อความเรื่อง PostgreSQL กับทฤษฎีที่หน้านี้สอน ถูกเขียนเป็น claim 20 ข้อ แล้วส่งให้ Codex (<code>gpt-6-astra</code>, low) ตรวจ
+รอบแรกได้ BLOCKING 5 ข้อ: RLS กับ FORCE, <code>app.member_id</code> ไม่ใช่ตัวตนที่ยืนยันแล้ว, credit_balance ไม่ได้ผิด 3NF, นิยาม ACID แคบเกินไป, รายละเอียด PITR
+ทั้ง 5 ข้อแก้แล้วส่งรอบสอง เหลือ BLOCKING 1 ข้อ (<code>auth.uid()</code> ไม่ได้ตรวจลายเซ็นเอง) ซึ่งแก้ตามถ้อยคำที่ gate ให้มา ไม่ได้ส่งรอบสาม
+ผลทั้งสองรอบเก็บไว้ที่ <code>explain/final-project-gate/</code> ตัวเลขของโปรเจกต์ไม่ได้ผ่าน gate นี้ แต่ตรงกับไฟล์ใน repo และผลการรัน
+<br>หน้านี้เขียนโดย Claude (Claude Code) ยังไม่ผ่านการตรวจด้านความเข้าใจง่าย (clarity gate)</p>
+
+</main>
+</body>
+</html>

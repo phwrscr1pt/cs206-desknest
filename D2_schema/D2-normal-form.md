@@ -1,7 +1,7 @@
 # DeskNest — D2 note on normal form
 
-**The schema is in 3NF, with one deliberate exception (the credit balance) and one tolerated transitive
-dependency (a location's currency).** Every table has a primary key; every column holds one value (1NF);
+**The schema is in 3NF except one tolerated transitive dependency (a location's currency). The credit balance is
+derived data we store on purpose, which is redundancy, not a 3NF violation (see below).** Every table has a primary key; every column holds one value (1NF);
 in the three tables with a composite key no column depends on part of it (2NF); and no non-key column
 depends on another non-key column (3NF), except where stated below.
 
@@ -24,8 +24,10 @@ depends on another non-key column (3NF), except where stated below.
 | exchange_rate | (currency_code, rate_date) | the whole pair (`usd_per_unit`) | |
 
 ## Deliberate denormalisation
-**`company.credit_balance` = SUM(`credit_transaction.delta`).** It is a derived running total, kept on
-purpose for two reasons:
+**`company.credit_balance` = SUM(`credit_transaction.delta`).** It is a derived running total. It does not break
+3NF: it depends only on the key (`company_id → credit_balance`), so this is redundancy across two tables, not a
+dependency between non-key columns. (Until 16 Dec this note and slide 5 called it "the one exception" to 3NF; a
+correctness review of our study page showed that was wrong.) We keep it on purpose for two reasons:
 1. The rule "credits never go negative" needs **one row to put a CHECK on and to lock**. Two concurrent
    bookings by the same company queue on that row, and the second one sees the first one's debit (D4).
 2. Q2 and Q6 read the balance without summing the ledger.
@@ -47,7 +49,8 @@ or INSERT of a nonzero balance, and the reconciliation query above detects any d
 - **`access_event.location_id` when `space_id` is set.** Building-door and Wi-Fi events have no room, so the
   column is needed anyway. A composite foreign key `(space_id, location_id) → space(space_id, location_id)`
   makes it impossible to log a room at the wrong location (tested), so the redundancy can't disagree.
-- **`location.currency_code` follows from `country_code`** (a transitive dependency). With three locations
+- **`location.currency_code` follows from `country_code`** (a transitive dependency, under our rule that each country
+  has one billing currency: `country_code` is not a key, so this is the schema's one real departure from 3NF). With three locations
   that never change, a separate country table would add a join to every revenue query and remove no real
   risk. `currency_code` is still a foreign key to `currency`, so it can't be a typo.
 

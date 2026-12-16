@@ -87,12 +87,13 @@ boundary rather than assuming it.
 
 ---
 
-## 5. Normal form, and the one place we broke it on purpose
+## 5. Normal form, and the one derived value we keep on purpose
 
-Third normal form throughout, with one exception we chose.
+Third normal form. The one real departure is small and tolerated: `location.currency_code` follows
+from `country_code`, and a country table would add a join to every revenue query for three locations.
 
-`company.credit_balance` is the sum of `credit_transaction`, so it is derived data. We keep it
-anyway, because Q2 must be exact and real time, and because the overdraft check has to be a
+`company.credit_balance` is the sum of `credit_transaction`, so it is derived data. It does not
+break 3NF, because it depends only on the key, `company_id`: it is redundancy we keep on purpose, because Q2 must be exact and real time, and because the overdraft check has to be a
 `CHECK` on a single row to be enforced by the database. A trigger keeps it in step with the ledger
 inside the same transaction.
 
@@ -263,7 +264,7 @@ Four things we had written were wrong, and we found each by checking rather than
   building. It is in none of our documents, so it came out.
 - An arithmetic slip: 128 MB of cache is 134,217,728 bytes, not 128,000,000.
 
-`D6-ai-log.md` has 14 entries against the 5 the brief asks for. Two models from a different family
+`D6-ai-log.md` has 15 entries against the 5 the brief asks for. Two models from a different family
 reviewed the ADR and found the transaction argument we had made that was simply false.
 
 *Source: D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md*

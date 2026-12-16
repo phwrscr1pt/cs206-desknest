@@ -1,0 +1,27 @@
+## Review: DeskNest revised claims
+
+### Status: NEEDS REVISION
+
+- **R3 — OK.** PostgreSQL 17’s implementation explicitly documents this deadlock mechanism for exclusion constraints. Retrying the whole transaction and then receiving `23P01` if the competing booking committed is correct. [`execIndexing.c`](https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/backend/executor/execIndexing.c), [SQLSTATE codes](https://www.postgresql.org/docs/17/errcodes-appendix.html).
+
+- **R7 — OK.** Correct for ordinary row access. Whole-table operations such as `TRUNCATE` are outside RLS and require their own privileges; that does not invalidate the stated row-policy explanation. [PostgreSQL 17 RLS](https://www.postgresql.org/docs/17/ddl-rowsecurity.html).
+
+- **R9 — BLOCKING.** `auth.uid()` does **not** verify a signed token in the database. It reads session settings containing JWT claims. In the usual Supabase/PostgREST path, PostgREST verifies the token before making those claims available. Direct SQL access capable of setting those settings defeats the proposed distinction. Also, ownership bypasses RLS only absent `FORCE ROW LEVEL SECURITY`, unless another bypass applies. [Supabase implementation](https://raw.githubusercontent.com/supabase/auth/master/migrations/20220224000811_update_auth_functions.up.sql), [PostgREST authentication](https://docs.postgrest.org/en/stable/references/auth.html).
+
+  **Exact correction:** “`book_space()` runs with its owner’s privileges and bypasses RLS provided the table does not use `FORCE ROW LEVEL SECURITY`. The application-supplied member setting is trustworthy only within the trusted application connection boundary. Supabase’s `auth.uid()` similarly reads claims supplied through a trusted, JWT-verifying API layer; it does not itself verify signatures. To withstand untrusted direct SQL callers, use independently authenticated database identities or verify signed tokens inside the database, with signing credentials unavailable to those callers.”
+
+- **R11 — MINOR.** The stored aggregate does not itself violate 3NF. The currency argument is correct **if** `country_code → currency_code` is a DeskNest business rule, `country_code` is not a superkey, and `currency_code` is non-prime. Country-to-currency should not be presented as a universal dependency. Neither three rows nor a foreign key changes the normalization result. [Formal 3NF definition](https://csci3030u.science.ontariotechu.ca/chapter_3/chapter_3_section_5.html).
+
+  **Exact correction:** “Under DeskNest’s rule that each country has one designated billing currency, `country_code → currency_code`; because `country_code` is not a superkey and `currency_code` is non-prime, this violates 3NF.”
+
+- **R13 — MINOR.** The specific isolation-level descriptions and durability qualification are correct. “Concurrent transactions do not interfere” is too absolute, although the following qualification prevents a blocking misunderstanding. [PostgreSQL 17 isolation](https://www.postgresql.org/docs/17/transaction-iso.html), [durability settings](https://www.postgresql.org/docs/17/runtime-config-wal.html).
+
+  **Exact correction:** Replace that phrase with: “Isolation controls which effects of concurrent transactions are observable; the guarantees depend on the isolation level.”
+
+- **R14 — OK.** Correct for the ordinary persistent booking and ledger tables described. The uninterrupted WAL sequence must include the WAL needed from the **start** of the base backup through the recovery target. Transactional recovery preserves the stated invariant if it held at that target. The dump-snapshot comparison is correct for those table contents. [PostgreSQL 17 PITR](https://www.postgresql.org/docs/17/continuous-archiving.html), [`pg_dump`](https://www.postgresql.org/docs/17/app-pgdump.html).
+
+- **R15 — OK.** RPO concerns acceptable loss of recent work; transaction consistency does not impose a one-minute RPO. A valid PITR target preserves transaction atomicity regardless of how much newer work is omitted. [PostgreSQL 17 PITR](https://www.postgresql.org/docs/17/continuous-archiving.html).
+
+**Evidence limitation:** No schema, trigger implementation, or runtime output was supplied. These verdicts assess the claims, not whether DeskNest actually enforces them. Implementation verification requires the function/trigger definitions and concurrent-session test output.
+
+BLOCKING COUNT: 1.

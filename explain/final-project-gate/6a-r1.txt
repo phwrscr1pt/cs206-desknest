@@ -1,0 +1,45 @@
+## Review: DeskNest PostgreSQL 17 claims
+
+### Status: NEEDS REVISION
+
+1. **C1 — OK.** The exclusion constraint, partial predicate, and half-open range explanation are correct. [Range constraints](https://www.postgresql.org/docs/17/rangetypes.html)
+
+2. **C2 — OK.** Correct for the stated ordering, with A’s insert completed and its transaction still open. [PostgreSQL 17 implementation](https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/backend/executor/execIndexing.c)
+
+3. **C3 — MINOR.** The deadlock mechanism is correct; retry the **whole transaction**, with the understanding that a retry can then receive `23P01` because the competing booking committed. Supply the pgbench script and raw results supporting “29 in 5,311,” or label that number unverified. [Implementation](https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/backend/executor/execIndexing.c)
+
+4. **C4 — MINOR.** Say “a CHECK cannot reliably enforce a cross-table invariant”: a called function can technically read another table, but PostgreSQL will not recheck the constraint when that table changes. For opening hours, trigger enforcement must also address changes to location hours and concurrent modifications if the rule must remain continuously true. [CHECK limitations](https://www.postgresql.org/docs/17/ddl-constraints.html)
+
+5. **C5 — MINOR.** Replace “non-deferred” with **“NOT DEFERRABLE”** for the guaranteed exclusion-check ordering: a deferrable constraint currently set to immediate can be checked at statement end. The statement rollback explanation is correct. [Constraint timing](https://www.postgresql.org/docs/17/sql-set-constraints.html)
+
+6. **C6 — MINOR.** Pin `search_path` to trusted schemas, with `pg_temp` last; `public, pg_temp` is safe only when untrusted roles cannot create objects in `public`. The privilege explanation is correct for the ordinary invoking role described. [SECURITY DEFINER precautions](https://www.postgresql.org/docs/17/sql-createfunction.html)
+
+7. **C7 — BLOCKING.** `FORCE ROW LEVEL SECURITY` subjects the ordinary table owner to RLS; **superusers and `BYPASSRLS` roles still bypass it**. The default-deny and policy-expression explanations are correct. [Row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
+
+8. **C8 — MINOR.** Add “unless `FORCE ROW LEVEL SECURITY` subjects that owner to RLS”; ordinary owner-based bypass is otherwise correctly described. [View security](https://www.postgresql.org/docs/17/sql-createview.html)
+
+9. **C9 — BLOCKING.** Owner-based bypass has the same `FORCE ROW LEVEL SECURITY` qualification, and `current_setting('app.member_id')` is **not authenticated identity**: an ordinary custom setting can be supplied by the caller using `SET app.member_id = '...'`. Trust it only within an enforced, authenticated application boundary, or validate identity and authorization independently; moving an identifier from an argument into a setting does not itself secure it. [Custom settings](https://www.postgresql.org/docs/17/runtime-config-custom.html)
+
+10. **C10 — MINOR.** Qualify the first sentence with “under a deterministic collation”; a nondeterministic case-insensitive collation can make plain `UNIQUE(name)` reject those spellings already. The `lower(name)` example is correct for the strings shown. [Collations](https://www.postgresql.org/docs/17/collation.html)
+
+11. **C11 — BLOCKING.** Call `credit_balance` a **stored aggregate introducing redundancy**, not necessarily a violation of 3NF: 3NF concerns functional dependencies within a relation, and `company_id → credit_balance` does not itself violate it. A row CHECK is a convenient enforcement choice, not mandatory; ledger equality additionally requires correct initialization and controlled write paths, and the rest of the schema cannot be certified as 3NF without its keys and dependencies. [3NF definition](https://csci3030u.science.ontariotechu.ca/chapter_3/chapter_3_section_5.html)
+
+12. **C12 — OK.** Correct for the described updates at READ COMMITTED. [Transaction isolation](https://www.postgresql.org/docs/17/transaction-iso.html)
+
+13. **C13 — BLOCKING.** Isolation concerns interference between concurrent transactions; full serializable isolation gives an outcome equivalent to some serial execution, whereas preventing dirty reads is only one weaker guarantee. Consistency means preserving the intended invariants, including those enforced by application logic, and crash durability assumes durable commit settings and functioning storage. [Isolation levels](https://www.postgresql.org/docs/17/transaction-iso.html)
+
+14. **C14 — BLOCKING.** RPO is a business objective; dump-only recovery loses changes since the latest successfully restorable dump’s **snapshot**, while PITR requires an unbroken WAL sequence and supports targets after the base backup finishes, only as far as available WAL permits. PostgreSQL physical PITR restores the entire **cluster**, and preserves balance–ledger equality only if that invariant held in the recovered committed state. [PITR requirements](https://www.postgresql.org/docs/17/continuous-archiving.html)
+
+15. **C15 — OK.** Correct: the query can use an index-only scan, and zero heap fetches means that scan required no heap visits for visibility checks. [Index-only scans](https://www.postgresql.org/docs/17/indexes-index-only-scans.html)
+
+16. **C16 — MINOR.** The existing GiST index can support the overlap lookup when the query matches the indexed range expression and implies `status = 'confirmed'`; finding free rooms typically uses that lookup inside `NOT EXISTS`. Say “a separate overlap index is not inherently necessary,” and verify the actual query with `EXPLAIN (ANALYZE, BUFFERS)` rather than guaranteeing index sufficiency for every formulation. [Partial-index applicability](https://www.postgresql.org/docs/17/indexes-partial.html)
+
+17. **C17 — OK.** Correct. [Concurrent index creation](https://www.postgresql.org/docs/17/sql-createindex.html)
+
+18. **C18 — OK.** The predicate restricts execution to the stated transition, and the partial unique index enforces at most one refund per booking; `NOT EXISTS` alone would not provide that concurrency guarantee. [Triggers](https://www.postgresql.org/docs/17/sql-createtrigger.html), [Partial unique indexes](https://www.postgresql.org/docs/17/indexes-partial.html)
+
+19. **C19 — MINOR.** State the prerequisite that booking endpoints are non-null and `starts_at < ends_at`; the opening-hours predicate does not independently validate a booking interval. For valid intervals under the stated same-day opening-hours model, the date check and overnight counterexample are correct.
+
+20. **C20 — OK.** Preserving the original amount and currency, with a dated conversion rate for reporting, is sound.
+
+BLOCKING COUNT: 5

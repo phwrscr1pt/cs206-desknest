@@ -23,7 +23,9 @@ with it. That is D4.
 Atomicity, consistency, isolation, durability.
 
 > "Atomicity is all or nothing. Consistency is that the constraints still hold when it is over. Isolation
-> is that another transaction running at the same time does not see our half-finished work. Durability is
+> is how much of each other's work transactions running at the same time can see: Postgres's default,
+> read committed, never shows uncommitted work, and serializable makes the result the same as running them
+> one at a time. Durability is
 > that once it says committed, a crash cannot take it back."
 
 ## Deadlock
@@ -93,10 +95,10 @@ RPO is how much data we can afford to lose, measured in time. RTO is how long we
 `pg_dump` gives an RPO of "since the last dump". Point-in-time recovery, a base copy plus every WAL
 record, gives seconds. Managed services include daily backups and usually charge extra for PITR.
 
-> "We want RPO one minute and RTO four hours. One minute because company.credit_balance has to equal the
-> sum of its ledger, so restoring to a point where a debit survived and its booking did not would break
-> the invariant our checks.sql tests. Four hours because the locations are open 08:00 to 20:00, so longer
-> than that loses a third of a trading day. A nightly dump would not meet it, so this needs WAL archiving,
+> "We want RPO one minute and RTO four hours. One minute is a business choice: we will not lose more
+> than the last minute of bookings and credit movements. The balance and its ledger come back consistent
+> at any restore point anyway, because a booking and its debit are one transaction. Four hours because
+> nobody is at risk while a desk booking waits, and four hours is at most a third of a 12-hour trading day. A nightly dump would not meet it, so this needs WAL archiving,
 > which on a managed plan is the paid tier."
 
 ## If she asks why there are triggers when the course never showed one
@@ -185,10 +187,12 @@ it picks the GiST and is accidentally right. Autovacuum analyzes the table on it
 choice is what production settles on. Measured: 1.309 to 1.358 ms with the covering index, 0.175 to
 0.180 ms without it, same session, same cache.
 
-### The exception to third normal form, and how we catch it drifting
+### The derived balance, which is not a 3NF exception, and how we catch it drifting
 
-> "`company.credit_balance` is stored although the ledger could compute it, because a CHECK can only
-> see one row and the rule is that it never goes below zero. A trigger writes it in the same
+> "`company.credit_balance` is stored although the ledger could compute it. It is not a 3NF violation:
+> it depends only on company_id, the key; it is redundancy we keep on purpose. Our one real departure
+> from 3NF is location.currency_code, which follows from country_code. We keep the balance because a
+> CHECK can only see one row and the rule is that it never goes below zero. A trigger writes it in the same
 > transaction as the ledger row, and one query sums the ledger against the stored balance for all 300
 > companies. It returns nothing."
 

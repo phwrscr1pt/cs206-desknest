@@ -72,7 +72,9 @@ run as the owner.
 
 - **The database trusts the server.** Whoever holds the application's login can set any `app.member_id` and use
   any of these roles; `work/ai-pair-s11/4-reattack.out.txt` test c shows it. Real isolation needs an identity the
-  server cannot invent, such as a signed login token that the database checks (Supabase's `auth.uid()`).
+  caller cannot invent: a database login per user, or a signed token verified before its claims reach the
+  database, with the signing key out of the callers' reach. In Supabase, PostgREST verifies the JWT and
+  `auth.uid()` only reads its claims; it does not check the signature itself.
 - **Cancelling refunds in full, whenever it happens.** Since 16 Dec the trigger `booking_cancel_refund` writes the
   refund in the same statement as the cancel (B17). A member can only cancel before the booking starts (the policy),
   but there is no "no refund within 24 hours" rule: the seed and Q6 assume a full refund, and we kept that. It has to
