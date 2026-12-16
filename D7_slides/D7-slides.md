@@ -168,15 +168,15 @@ Q3, utilisation per room per week. `booking (space_id, starts_at) INCLUDE (ends_
 
 | | before | after |
 |---|---|---|
-| pages touched | 2,924 | 90 |
-| time | 3.509 ms | 3.100 ms |
+| pages touched | 2,929 | 108 |
+| time | 3.801 ms | 3.309 ms |
 
 Q6, companies close to running out. `credit_transaction (created_at) WHERE kind IN ('booking','refund')`
 
 | | before | after |
 |---|---|---|
 | rows examined | 39,201, of which 27,574 discarded | 11,627 |
-| time | 4.438 ms | 1.429 ms |
+| time | 5.366 ms | 1.593 ms |
 
 Opposite shapes. Q3 stops opening the table, which is why `Heap Fetches: 0`, and the clock hardly
 moves because the table is 10 MB and already in a 128 MB cache. Q6 keeps its pages but stops
@@ -190,17 +190,21 @@ looking at 27,574 rows to throw them away, and the time falls to a third.
 
 Q4, members who booked and never checked in, over `access_event`, 174,150 rows.
 
-The index would be 5,392 kB on a 10 MB table. Over the whole period the planner refused to use it
-at all, 48.713 ms against 53.866 ms. Limited to one week it was used and faster, 3.223 ms against
-9.867 ms, but an earlier run of the same comparison measured it the other way round, 31.3 ms
-against 19.5 ms.
+The index would be 5,392 kB on a 10 MB table. Over the whole period the planner refuses it and
+scans anyway, so both sides run the same plan and the 63.295 against 57.720 ms between them is one
+run differing from another. Limited to one week it is used and faster, 3.995 ms against 11.372 ms,
+but an earlier run of that same comparison measured it the other way round, 31.3 ms against
+19.5 ms.
 
 So we did not keep it, and we wrote down why: at this size the pages it would save are free to
 read anyway, because the whole table is in cache. The note says when to revisit, which is when the
 table stops fitting.
 
-Q1 needed no index at all. The GiST index the exclusion constraint builds to stop double bookings
-is the same index the free-room search uses, 1.359 ms.
+Q1 needed no index at all, and measuring that turned up something we had not expected. The GiST
+index the exclusion constraint builds to stop double bookings answers the free-room search in
+0.158 ms. Q3's covering index makes it **eight times slower**, 1.473 ms, because `(space_id,
+starts_at)` cannot test an overlap: it reads all 225 confirmed bookings of a space where the GiST
+reads the one that collides. We keep Q3's index and say the trade out loud.
 
 *Source: D3-performance.md*
 

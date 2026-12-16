@@ -46,7 +46,7 @@ would be the lab's: order the two companies by `company_id` and lock them in tha
 Corrected after measuring (D4 tests 4 and 5): a deadlock does happen here, on the booking side rather than
 the credit side. Postgres writes a booking's index entry before it runs the exclusion check, so two sessions
 inserting overlapping bookings into one room can each end up waiting on the other inside that window. Test 5
-measured 25 of them in 5,427 attempts. The consequence for the application is a retry on SQLSTATE 40P01.
+measured 29 of them in 5,311 attempts, and an earlier run 25 in 5,427. The consequence for the application is a retry on SQLSTATE 40P01.
 
 ## Still to decide for the ADR
 

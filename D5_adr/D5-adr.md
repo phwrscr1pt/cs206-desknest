@@ -23,7 +23,7 @@ or an analytics store?
 |---|---|---|
 | Rows per day, main event table | bookings **~1,500 / day** (busy-day ceiling); door and Wi-Fi events **~12,000 / day**, the largest table | D1 §5. The seed runs lower: 512 bookings and 1,914 events a day |
 | Peak writes per second | **under 10 / s**, designed for 10 / s | bookings and door events around 09:00 (D1 §5) |
-| Peak reads per second, hottest query (Q1) | **~0.5 / s** at 08:30–09:30, designed for **10 / s** | ~5 searches per booking (D1 §5). Q1 measured at **1.359 ms** on a warm cache (D3-performance.md) |
+| Peak reads per second, hottest query (Q1) | **~0.5 / s** at 08:30–09:30, designed for **10 / s** | ~5 searches per booking (D1 §5). Q1 measured at **1.473 ms** on a warm cache (D3-performance.md) |
 | Size after one year | **2.2 GB** by the workshop rule (5.5 M rows × 200 B × 2); **0.55 GB** using measured row sizes; D1 estimated 0.6–1.1 GB | measured with indexes by `D5_adr/table-sizes.sql`, recorded in `table-sizes.out.txt`: access_event 83 B per row, booking 206, credit_transaction 144, payment 117 |
 | How fresh the reports must be | Q1, Q2 exact. Reports up to 24 h. Exchange rates daily | D1 §5 |
 | Database down for 10 minutes | nobody can book or see their credits; doors still open | *assumption, to confirm:* door and Wi-Fi controllers buffer their events and send them again |
@@ -46,10 +46,12 @@ age.
 
 1. **PostgreSQL alone.** Bookings, ledger, payments, events and reports in one database.
    - *Pros:* the critical write is one transaction. The EXCLUDE constraint and `CHECK (credit_balance >= 0)` live in the
-     same database, so a booking and its credit debit commit or fail together. Q1 needs no index of its own: it probes
-     the GiST index the EXCLUDE constraint already builds (1.359 ms). One system to back up and monitor.
+     same database, so a booking and its credit debit commit or fail together. Q1 needs no index of its own: the
+     GiST index the EXCLUDE constraint already builds answers it in 0.158 ms, and measuring that showed the covering
+     index we added for Q3 makes Q1 slower, 1.473 ms, because it cannot test a time range (D3-performance.md). One
+     system to back up and monitor.
    - *Cons:* reports and bookings share one server, so a heavy report can slow Q1 in the 09:00 peak. A row store reads
-     whole rows to count them. Q4 over 91 days takes 48.7 ms on 174,150 events; a year of events at D1's rate is 25×
+     whole rows to count them. Q4 over 91 days takes 63.3 ms on 174,150 events; a year of events at D1's rate is 25×
      that, roughly **1.2 s** (*inference: assumes time grows with rows, not measured*). Keeping events for only 2 years
      means deleting ~12,000 rows a day.
 
@@ -57,8 +59,8 @@ age.
    - *Pros:* sub-millisecond reads; search traffic leaves the database.
    - *Cons:* Q1 must be exact, and a cache can say "free" when the EXCLUDE constraint says taken. Every booking still
      has to go through Postgres, so the cache saves a read but not the rule. Two writes per booking that can disagree.
-     At the design load Q1 costs 10 × 1.359 ms ≈ **14 ms of database time per second** (*inference from one warm-cache
-     query, not a load test: about 1.4% of one core*): there is little load to take away.
+     At the design load Q1 costs 10 × 1.473 ms ≈ **15 ms of database time per second** (*inference from one warm-cache
+     query, not a load test: about 1.5% of one core*): there is little load to take away.
 
 3. **PostgreSQL + DuckDB (columnar) for events and the weekly reports.** Copy events and bookings to DuckDB every
    night; run Q3, Q4 and Q7 there.

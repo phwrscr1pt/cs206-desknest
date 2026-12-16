@@ -42,7 +42,8 @@ part is not a deadlock, because both transactions wait on the same single row an
 But we do have one, and we found it by measuring rather than reasoning. It is on the booking side:
 Postgres writes a new booking's index entry before it runs the exclusion check, so two sessions inserting
 overlapping bookings into the same room can each end up waiting on the other inside that window. D4's
-test 5 measured 25 deadlocks in 5,427 attempts.
+test 5 measured 29 deadlocks in 5,311 attempts, and an earlier run 25 in 5,427, so about one in
+200 rather than a fixed number.
 
 > "Yes, and we have one. Two people booking the same room at the same instant can deadlock inside the
 > exclusion check, because Postgres writes the index entry before it checks it. Postgres kills one of them,
@@ -69,7 +70,7 @@ CREATE INDEX credit_tx_spend_time
 > "Partial, because every row the query wants has status confirmed, so there is no reason to index the
 > cancelled ones. Covering, because the query needs only ends_at from the row, so with INCLUDE it never
 > opens the table at all: the plan says Index Only Scan, Heap Fetches 0, and the pages it touches fall
-> from 2,924 to 90."
+> from 2,929 to 108."
 
 The one we measured and did not keep is the interesting answer: an index on
 `access_event (member_id, location_id, occurred_at)` costs 5,392 kB on a 10 MB table, and on the whole

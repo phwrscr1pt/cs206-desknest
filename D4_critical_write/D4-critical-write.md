@@ -32,7 +32,7 @@ at 20.
 ## The test
 
 `bash run.sh` on PostgreSQL 17.12. It builds a fixture of 2 meeting rooms at 10 credits an hour
-and one company, Acme Co, holding exactly 20 credits, then runs five tests. Tests 1 and 2 run the
+and one company, Acme Co, holding exactly 20 credits, then runs six tests. Tests 1 and 2 run the
 critical write from two sessions at once, each printing its backend pid and `clock_timestamp()`,
 with a third session asking `pg_blocking_pids()` who is waiting on whom. Test 3 is one session,
 because it is about what rolls back. Tests 4 and 5 are about deadlock, and test 5 writes bare

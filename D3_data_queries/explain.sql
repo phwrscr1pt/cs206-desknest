@@ -131,8 +131,10 @@ FROM company c JOIN spend s USING (company_id)
 WHERE s.per_day > 0 AND c.credit_balance < 7 * s.per_day
 ORDER BY days_left;
 
--- ===================================================================== Q1: the index was already there
-SELECT 'Q1 free meeting rooms. No index was added: the EXCLUDE constraint that stops double booking builds a GiST index on (space_id, time range), and that is what this query probes.' AS step;
+-- ===================================================================== Q1: with the two indexes present
+-- Read this against the Q1 run above. No index was added for Q1 itself. What changes between the two
+-- is only that Q3's covering index now exists, and the planner is free to prefer it.
+SELECT 'Q1 free meeting rooms, with the two indexes present. No index was added for Q1 itself.' AS step;
 EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
 SELECT s.name, s.capacity
 FROM space s JOIN location l USING (location_id)
@@ -144,6 +146,44 @@ WHERE l.name = 'BKK Sukhumvit' AND s.space_type = 'meeting_room' AND s.is_active
        && tstzrange(timestamp '2026-12-17 10:00' AT TIME ZONE l.timezone,
                     timestamp '2026-12-17 12:00' AT TIME ZONE l.timezone, '[)'))
 ORDER BY s.capacity;
+
+-- --------------------------------------------------------------------- Q1 without Q3's index
+-- We wrote that Q1 needs no index because the EXCLUDE constraint already builds a GiST index on
+-- (space_id, time range). The run above does not show that: with Q3's covering index present the
+-- planner prefers it. So drop that index here, in the same session and the same cache, and run the
+-- same query again. This is the only pair in this file that changes one thing and nothing else.
+-- ANALYZE first, so neither plan is chosen on stale statistics.
+ANALYZE booking;
+SELECT 'Q1 again, with Q3''s covering index dropped: only the EXCLUDE constraint''s GiST is left' AS step;
+DROP INDEX booking_space_time_confirmed;
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT s.name, s.capacity
+FROM space s JOIN location l USING (location_id)
+WHERE l.name = 'BKK Sukhumvit' AND s.space_type = 'meeting_room' AND s.is_active
+  AND NOT EXISTS (
+    SELECT 1 FROM booking b
+    WHERE b.space_id = s.space_id AND b.status = 'confirmed'
+      AND tstzrange(b.starts_at, b.ends_at, '[)')
+       && tstzrange(timestamp '2026-12-17 10:00' AT TIME ZONE l.timezone,
+                    timestamp '2026-12-17 12:00' AT TIME ZONE l.timezone, '[)'))
+ORDER BY s.capacity;
+
+SELECT 'Q1 once more on the GiST, because the first run after a DROP pays for a cold index' AS step;
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT s.name, s.capacity
+FROM space s JOIN location l USING (location_id)
+WHERE l.name = 'BKK Sukhumvit' AND s.space_type = 'meeting_room' AND s.is_active
+  AND NOT EXISTS (
+    SELECT 1 FROM booking b
+    WHERE b.space_id = s.space_id AND b.status = 'confirmed'
+      AND tstzrange(b.starts_at, b.ends_at, '[)')
+       && tstzrange(timestamp '2026-12-17 10:00' AT TIME ZONE l.timezone,
+                    timestamp '2026-12-17 12:00' AT TIME ZONE l.timezone, '[)'))
+ORDER BY s.capacity;
+
+SELECT 'putting Q3''s index back, so the database ends as indexes.sql leaves it' AS step;
+CREATE INDEX booking_space_time_confirmed
+  ON booking (space_id, starts_at) INCLUDE (ends_at) WHERE status = 'confirmed';
 
 -- ===================================================================== Q4: the index we did not keep
 SELECT 'Q4 members who booked but never checked in, with NO index on access_event' AS step;

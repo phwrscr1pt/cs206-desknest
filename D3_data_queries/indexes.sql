@@ -11,7 +11,7 @@
 -- (space, time)". Partial, because every row the query reads has status = 'confirmed'. Covering,
 -- because the query wants nothing from the row except how long the booking was, so with ends_at
 -- carried in the index the answer never touches the table: Heap Fetches: 0.
--- Pages touched fall from 2,924 to 90. Run time barely moves (3.509 ms to 3.100 ms) because at
+-- Pages touched fall from 2,929 to 108. Run time barely moves (3.801 ms to 3.309 ms) because at
 -- 3,840 kB the whole table already sits in a 128 MB cache, so the pages it saves were free to read
 -- anyway. Pages are the number that keeps meaning something once the table outgrows the cache.
 CREATE INDEX booking_space_time_confirmed
@@ -31,8 +31,9 @@ ANALYZE credit_transaction;
 --   CREATE INDEX ON access_event (member_id, location_id, occurred_at);
 -- It is the right shape for Q4's "did this member ever show up" test and it costs 5,392 kB, and it
 -- it does not earn that. On the report over the whole period the planner refuses it and scans anyway
--- (48.713 ms without it, 53.866 ms with it sitting there unused). Scoped to one location and one
--- week the planner does take it, and there it helped: 3.223 ms against 9.867 ms. An earlier pair of
+-- (63.295 ms without it, 57.720 ms with it sitting there unused; both run the same Seq Scan, so the
+-- gap is run-to-run noise). Scoped to one location and one
+-- week the planner does take it, and there it helped: 3.995 ms against 11.372 ms. An earlier pair of
 -- single runs of that same scoped query came out the other way round, 31.3 ms with against 19.5 ms
 -- without, which is what a 10 MB table tells you when the answer depends on what the cache happens
 -- to hold. So: 5,392 kB, half the size of the table it indexes, to take a weekly report from under
