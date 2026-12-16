@@ -23,8 +23,8 @@ PASS 12: Room A at Bangkok, and Wi-Fi at Singapore with no room -> accepted
 PASS 13: a debit of 10 for booking 2 -> accepted
 NOTICE:  PASS 14: a second debit for booking 2 -> rejected
 NOTICE:  PASS 15: a booking "debit" of +10 -> rejected
---- money
 NOTICE:  PASS 16: a top-up of -5 -> rejected
+--- money
 PASS 17: a card payment for booking 3 -> accepted
 NOTICE:  PASS 18: a booking payment that also names a location -> rejected
 NOTICE:  PASS 19: a second card payment for booking 3 -> rejected
@@ -33,5 +33,12 @@ NOTICE:  PASS 20: a top-up with no location -> rejected
 NOTICE:  PASS 21: balance 5 = SUM(ledger)
 NOTICE:  PASS 22: editing a ledger row -> rejected (append-only)
 NOTICE:  PASS 23: deleting a ledger row -> rejected (append-only)
+--- opening hours (08:00-20:00 Bangkok) and retired spaces
+NOTICE:  PASS 24: 03:00-04:00 -> rejected (before opening)
+NOTICE:  PASS 25: 19:00 -> 07:00 next day -> rejected (both times are inside 08:00-20:00, the days differ)
+PASS 26: 08:00-09:00 and 19:00-20:00, the two edges of the day -> accepted
+NOTICE:  PASS 27: a booking on Room Old (is_active = false) -> rejected
+NOTICE:  PASS 28: closing Bangkok at 19:00 while booking 5 ends at 20:00 -> rejected
+PASS 29: Room A retired, then its booking 5 cancelled -> accepted (cancelling is never blocked)
 --- all tests ran
 exit=0

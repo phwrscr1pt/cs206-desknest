@@ -126,7 +126,9 @@ Table booking {
 
   Note: '''Main event table. Never double-booked:
 EXCLUDE USING gist (space_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE status = 'confirmed'
-(needs the btree_gist extension)'''
+(needs the btree_gist extension)
+Inside its location's opening hours, on one local day, on an active space: trigger booking_fits_its_space
+(and location_hours_keep_bookings when a location's hours change)'''
 }
 
 Table credit_transaction {

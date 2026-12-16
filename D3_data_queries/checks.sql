@@ -11,7 +11,8 @@ SELECT 'balance <> ledger sum' AS invariant, count(*) AS rows FROM company c
 UNION ALL SELECT 'company credit below zero', count(*) FROM company WHERE credit_balance < 0
 UNION ALL SELECT 'booking outside opening hours', count(*)
   FROM booking b JOIN space s USING (space_id) JOIN location l USING (location_id)
-  WHERE (b.starts_at AT TIME ZONE l.timezone)::time < l.opens_at
+  WHERE (b.starts_at AT TIME ZONE l.timezone)::date <> (b.ends_at AT TIME ZONE l.timezone)::date   -- overnight
+     OR (b.starts_at AT TIME ZONE l.timezone)::time < l.opens_at
      OR (b.ends_at   AT TIME ZONE l.timezone)::time > l.closes_at
 UNION ALL SELECT 'two confirmed bookings overlap', count(*)
   FROM booking a JOIN booking b ON a.space_id = b.space_id AND a.booking_id < b.booking_id

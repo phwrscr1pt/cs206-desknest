@@ -168,6 +168,12 @@ two hundred fails for a reason the member cannot see and a second attempt would 
 Re-running `run.sh` writes new pids, timestamps and deadlock counts. The ones quoted here are
 from the run in `two-session-test.out.txt` beside it.
 
+That run is from 15 Dec. On 16 Dec D2 gained an opening-hours trigger, and `run.sh` was run again on
+PostgreSQL 17.12 in Docker: tests 1 to 3 gave the same results; in test 4 the other session was the
+one cancelled, which varies from run to run; test 5 gave 38 deadlocks in 6,727 attempts and 13 of 30
+slots. Test 5's slots run round the clock, so `test5-deadlock-race.sql` turns the trigger off for its
+own database and says why; tests 1 to 4 run with it on.
+
 13 of 30 slots were taken, which is what the fixture allows: a 90-minute booking on the hour
 overlaps its neighbour, so only about half the slots can be held at once.
 

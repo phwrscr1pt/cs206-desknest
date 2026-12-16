@@ -121,6 +121,10 @@ goes to either of us about any part, so both of us learn all five.
 
 The build takes 3.3 seconds from an empty database: 0.0 for the schema, 3.2 for the seed, 0.1 for the
 indexes, three runs recorded in `build-timing.out.txt`. That is why we can rebuild it in front of you.
+(Measured on 15 Dec with Homebrew PostgreSQL, before the opening-hours trigger. On 16 Dec in Docker the
+trigger made no difference we could measure: the seed averaged 12.9 s with it and 13.3 s without, over
+three alternating runs that each varied by about 3 s. Docker on that Mac is slower overall, so re-time
+on the machine you demo from.)
 
 ### What `checks.sql` is for
 
@@ -129,16 +133,26 @@ indexes, three runs recorded in `build-timing.out.txt`. That is why we can rebui
 > on an inactive space, a payment with no exchange rate on or before its day, and an access event at
 > the wrong location for its space."
 
-Four of the seven are also constraints, so they could not be non-zero: the overlap is the EXCLUDE,
-the balance and the negative credits are the CHECK and its trigger, the wrong location is the
-composite foreign key. The other three are only checks.
+Five of the seven are also enforced by the database, so they cannot be non-zero: the overlap is the
+EXCLUDE, the balance and the negative credits are the CHECK and its trigger, the wrong location is the
+composite foreign key, and opening hours are the trigger added on 16 Dec. The payment-rate line is only
+a check. The inactive-space line is half and half: the same trigger refuses a new booking on a retired
+space, but retiring a space that already has bookings is allowed, so that line can read non-zero, and
+then it is the list of bookings someone has to cancel.
 
-Say that difference out loud, because the gap is real. **A booking at three in the morning is
-accepted** although every location opens at 08:00 and closes at 20:00: we tried it and it inserted.
-The same is true of a booking on an inactive space. The seed never produces either, which is why the
-invariant reads zero, so what that line proves is that our data obeys the rule, not that the database
-enforces it. Enforcing opening hours needs the location's row, which a CHECK cannot see, so it would
-be a trigger like the credit one.
+Tell how we got there, because the gap was real. **Until 16 Dec a booking at three in the morning was
+accepted**, although every location opens at 08:00 and closes at 20:00: we tried it and it inserted.
+The seed never produces one, so the zero only proved that our data obeyed the rule. Opening hours need
+the location's row, which a CHECK cannot see, so we moved the trigger from the S12 AI pair block into
+D2 — and testing it found that it let **19:00 → 07:00 the next day** through: both times are inside
+08:00–20:00, only the dates differ. The fix is one more condition, start and end on the same local day,
+and `checks.sql` had the same blind spot, so it got the same line. `work/d2-rule-tests.sql` 24–29 test
+it: 03:00 and overnight rejected, the 08:00 and 20:00 edges accepted, a retired room rejected, new
+hours that would strand a booking rejected, cancelling still allowed.
+
+If she asks what the triggers still do not cover: moving a space to another location is not re-checked
+(only the owner can change `location_id`), and a location has one pair of hours, so it cannot shorten
+them while any booking, past ones included, would fall outside.
 
 ### Why Q3's index barely changes the clock and we kept it anyway
 

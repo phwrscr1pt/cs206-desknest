@@ -164,4 +164,49 @@ EXCEPTION WHEN raise_exception THEN
   RAISE NOTICE 'PASS 23: deleting a ledger row -> rejected (append-only)';
 END $$;
 
+\echo '--- opening hours (08:00-20:00 Bangkok) and retired spaces'
+DO $$ BEGIN
+  INSERT INTO booking (space_id, member_id, starts_at, ends_at) VALUES (1, 1, '2026-12-17 03:00+07', '2026-12-17 04:00+07');
+  RAISE EXCEPTION 'FAIL 24: a 03:00 booking was accepted';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%opening hours%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS 24: 03:00-04:00 -> rejected (before opening)';
+END $$;
+
+DO $$ BEGIN
+  INSERT INTO booking (space_id, member_id, starts_at, ends_at) VALUES (1, 1, '2026-12-17 19:00+07', '2026-12-18 07:00+07');
+  RAISE EXCEPTION 'FAIL 25: an overnight booking was accepted';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%opening hours%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS 25: 19:00 -> 07:00 next day -> rejected (both times are inside 08:00-20:00, the days differ)';
+END $$;
+
+INSERT INTO booking (booking_id, space_id, member_id, starts_at, ends_at) VALUES
+  (4, 1, 1, '2026-12-17 08:00+07', '2026-12-17 09:00+07'),
+  (5, 1, 1, '2026-12-17 19:00+07', '2026-12-17 20:00+07');
+\echo 'PASS 26: 08:00-09:00 and 19:00-20:00, the two edges of the day -> accepted'
+
+INSERT INTO space (location_id, name, space_type, capacity, credits_per_hour, price_per_hour, is_active) VALUES
+  (1, 'Room Old', 'meeting_room', 6, 10, 900, false);
+DO $$ BEGIN
+  INSERT INTO booking (space_id, member_id, starts_at, ends_at)
+    SELECT space_id, 1, '2026-12-17 10:00+07', '2026-12-17 11:00+07' FROM space WHERE name = 'Room Old';
+  RAISE EXCEPTION 'FAIL 27: a booking on a retired space was accepted';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%not active%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS 27: a booking on Room Old (is_active = false) -> rejected';
+END $$;
+
+DO $$ BEGIN
+  UPDATE location SET closes_at = '19:00' WHERE location_id = 1;
+  RAISE EXCEPTION 'FAIL 28: new hours left booking 5 outside them';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%would fall outside%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS 28: closing Bangkok at 19:00 while booking 5 ends at 20:00 -> rejected';
+END $$;
+
+UPDATE space SET is_active = false WHERE space_id = 1;
+UPDATE booking SET status = 'cancelled' WHERE booking_id = 5;
+\echo 'PASS 29: Room A retired, then its booking 5 cancelled -> accepted (cancelling is never blocked)'
+
 \echo '--- all tests ran'

@@ -60,7 +60,15 @@ or INSERT of a nonzero balance, and the reconciliation query above detects any d
 | `amenity.kind` | an amenity can be both location-wide and in a room (a whiteboard); the link table says which |
 | `company.low_credit_threshold` | Q6 uses days of spend left instead of a fixed number |
 
+## Rules enforced by triggers (16 Dec)
+- A booking lies inside its location's opening hours (starts at or after opening, ends at or before closing, on one
+  local day) and is on an active space: trigger `booking_fits_its_space`. New hours or a new time zone that would leave
+  a booking outside are refused: trigger `location_hours_keep_bookings`. Tested in `work/d2-rule-tests.sql` 24–29.
+  Until 16 Dec this line was in the list below, with D4 named as the guard, but neither D4 nor `book_space()` checked
+  the hours: a 03:00 booking was accepted.
+- Not covered: moving a space to another location is not re-checked against its bookings (only the owner can change
+  `location_id`).
+
 ## Rules the schema does not enforce (the booking transaction does, D4)
-- A booking lies inside the location's opening hours.
 - The company that pays is the member's company; individual members pay by card, not credits.
 - A booking is paid exactly once: by credits or by card.

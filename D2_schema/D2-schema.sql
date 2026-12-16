@@ -6,6 +6,8 @@
 --   * company credits never go negative         -> CHECK (credit_balance >= 0) on company,
 --                                                  balance kept = SUM(ledger) by trigger credit_tx_apply
 --   * amenities differ by location (the twist)  -> location_amenity and space_amenity
+--   * a booking lies inside its location's      -> trigger booking_fits_its_space, and
+--     opening hours, on an active space            location_hours_keep_bookings for the other side
 --   * every row is well-formed                  -> PK, FK, NOT NULL, UNIQUE and CHECK below
 -- No indexes for the 8 questions yet: D3 measures them before and after (EXPLAIN ANALYZE).
 -- The only indexes here are the ones keys and constraints create, plus three partial UNIQUE indexes
@@ -108,6 +110,57 @@ CREATE TABLE booking (
         tstzrange(starts_at, ends_at, '[)') WITH &&
     ) WHERE (status = 'confirmed')
 );
+
+-- Opening hours and retired spaces (D1 assumption 4; added 16 Dec from the S12 AI pair block, work/ai-pair-s12/).
+-- A CHECK sees only its own row, and both rules need the space's and the location's rows, so they are
+-- triggers. AFTER, not BEFORE: the row's own CHECKs and the EXCLUDE run first and report what they
+-- catch; an error here still undoes the whole statement, so book_space() leaves no debit behind.
+-- Outside the hours means any of three: it starts before opening, it ends after closing, or it starts
+-- and ends on different local days. 19:00 -> 07:00 passes both time tests, and the S12 version let it in.
+-- Only INSERT and changes of space or time are checked: cancelling (a status change) is always allowed,
+-- so the bookings of a retired space can still be cancelled. Members can only cancel (D2-access.sql).
+CREATE FUNCTION booking_fits_its_space() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE active boolean; tz text; o time; c time;
+BEGIN
+    SELECT s.is_active, l.timezone, l.opens_at, l.closes_at INTO active, tz, o, c
+    FROM space s JOIN location l USING (location_id)
+    WHERE s.space_id = NEW.space_id;
+
+    IF NOT active THEN
+        RAISE EXCEPTION 'space % is not active: it takes no bookings', NEW.space_id;
+    END IF;
+    IF (NEW.starts_at AT TIME ZONE tz)::date <> (NEW.ends_at AT TIME ZONE tz)::date
+       OR (NEW.starts_at AT TIME ZONE tz)::time < o
+       OR (NEW.ends_at   AT TIME ZONE tz)::time > c THEN
+        RAISE EXCEPTION 'booking is outside the opening hours of its location (% to % %)', o, c, tz;
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE TRIGGER booking_fits_its_space AFTER INSERT OR UPDATE OF space_id, starts_at, ends_at ON booking
+    FOR EACH ROW EXECUTE FUNCTION booking_fits_its_space();
+
+-- The other side of the same rule, the S12 lesson: new hours or a new time zone can push bookings
+-- outside without touching a booking row. Refused while any booking would fall outside. A location has
+-- one pair of hours (D1 assumption 4), so past bookings count too; a chain that changes its hours would
+-- keep them with a valid-from date instead.
+CREATE FUNCTION location_hours_keep_bookings() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE bad int;
+BEGIN
+    SELECT count(*) INTO bad
+    FROM booking b JOIN space s USING (space_id)
+    WHERE s.location_id = NEW.location_id
+      AND (   (b.starts_at AT TIME ZONE NEW.timezone)::date <> (b.ends_at AT TIME ZONE NEW.timezone)::date
+           OR (b.starts_at AT TIME ZONE NEW.timezone)::time < NEW.opens_at
+           OR (b.ends_at   AT TIME ZONE NEW.timezone)::time > NEW.closes_at);
+    IF bad > 0 THEN
+        RAISE EXCEPTION '% bookings would fall outside the new opening hours', bad;
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE TRIGGER location_hours_keep_bookings AFTER UPDATE OF opens_at, closes_at, timezone ON location
+    FOR EACH ROW EXECUTE FUNCTION location_hours_keep_bookings();
 
 -- every credit movement, append-only. company.credit_balance is its running total, kept by a trigger.
 CREATE TABLE credit_transaction (
