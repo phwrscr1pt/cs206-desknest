@@ -2,6 +2,9 @@
 
 Usage: python3 -I build_explained.py   (writes D1-D2-explained.html next to this script)
 
+v4 (2026-12-16) brings it up to date before the talk with the lecturer: the five roles and row-level security
+that now exist (D2-access.sql, 44 tests), the derivation of the 0.5 searches a second, what the schema still
+cannot enforce (a 03:00 booking is accepted), D3's checks, and defence answers for what she asked other teams.
 v3 (2026-12-14) applies the /devil review of v2 (logs/devil/2026-12-14-desknest-explainer/ in Gemmy).
 v2 (2026-12-14) rewrote v1 for a reader who found it too dense. It follows the questions Leo actually
 asked in class that day: what a twist is, what an amenity is, why both door and Wi-Fi events, how Q4's
@@ -24,6 +27,7 @@ proj = here.parent
 rule_out = (proj / "work" / "d2-rule-tests.out.txt").read_text(encoding="utf-8")
 q_out = (proj / "work" / "questions-check.out.txt").read_text(encoding="utf-8")
 rls_out = (proj / "work" / "ai-pair-s11" / "4-reattack.out.txt").read_text(encoding="utf-8")
+acc_out = (proj / "work" / "access-tests.out.txt").read_text(encoding="utf-8")
 png, dbml = proj / "D2_schema" / "D2-schema.png", proj / "D2_schema" / "D2-schema.dbml"
 
 
@@ -143,12 +147,12 @@ head = f"""<!DOCTYPE html>
 <body>
 
 <h1>DeskNest อธิบายแบบเข้าใจง่าย: D1 (ความต้องการ) และ D2 (โครงสร้างฐานข้อมูล)</h1>
-<p class="meta">CS206 final project · Case 7 · ทีม Leo + Fay · ฉบับที่ 3 (จ. 14 ธ.ค. 2026 แก้ตาม /devil review) · หน้าอ่านทำความเข้าใจ ไม่ใช่ไฟล์ที่ส่งอาจารย์</p>
+<p class="meta">CS206 final project · Case 7 · ทีม Leo + Fay · ฉบับที่ 4 (พ. 16 ธ.ค. 2026 อัปเดตก่อนคุยกับอาจารย์) · หน้าอ่านทำความเข้าใจ ไม่ใช่ไฟล์ที่ส่งอาจารย์</p>
 
 <div class="how">
   <p><b>ทำไมต้องอ่าน:</b> ตอน defence อาจารย์จะถามทีละคน 15 คะแนน และ brief เขียนว่า "A student who cannot explain their team's own work loses these points, whoever wrote it." {B}</p>
   <p><b>อ่านยังไง:</b> อ่านตามลำดับ ทุกตอนเริ่มด้วยกรอบสีฟ้าที่สรุปไว้หนึ่งประโยค และหลังเรื่องที่ยากจะมี ✅ คำถาม ให้ตอบในใจก่อนแล้วค่อยกดดูเฉลย กรอบสีฟ้าคือบทสรุป ไม่ใช่ทั้งหมด</p>
-  <p><b>ขอบเขต:</b> หน้านี้อธิบายแค่ D1 และ D2 (กับเรื่อง RLS จากคาบ S11) ส่วน D3 (ข้อมูลและ query), D4 (transaction จองห้อง) และ D5 (ADR) ยังไม่ได้ทำ จะมีหน้าของตัวเอง</p>
+  <p><b>ขอบเขต:</b> หน้านี้อธิบาย D1 และ D2 กับเรื่องสิทธิ์ (role และ RLS) ส่วน D3, D4, D5 มีเอกสารของตัวเองแล้ว (<code>D3-performance.md</code>, <code>D4-critical-write.md</code>, <code>D5-adr.md</code>) และประโยคที่พูดได้ทันทีอยู่ใน <code>explain/lecturer-talk-2026-12-16.html</code></p>
   <p><b>ป้ายบอกที่มา (มีเฉพาะจุดสำคัญ):</b> {B} โจทย์ของอาจารย์ · {R} รันบน PostgreSQL 17.12 วันนี้ · {C} ตำราและคู่มือในคลังของวิชา (NotebookLM) · {N} โน้ตคาบของเรา · {T} ตัวเลขหรือการตัดสินใจที่ทีมเลือกเอง · {M} ความรู้ทั่วไป ยังไม่ได้เช็ก</p>
 </div>
 
@@ -159,7 +163,7 @@ head = f"""<!DOCTYPE html>
 <a href="#d2">4. D2 กฎในฐานข้อมูล</a> ·
 <a href="#nf">5. Normal form</a> ·
 <a href="#proof">6. หลักฐาน</a> ·
-<a href="#rls">7. จากคาบ S11: RLS และ role</a> ·
+<a href="#rls">7. สิทธิ์: role และ RLS</a> ·
 <a href="#defence">8. ซ้อมตอบ defence</a></p>
 """
 
@@ -307,8 +311,9 @@ member 1 ต่อ Wi-Fi  Bangkok   10:05''')}
   <tr><th>ตัวเลข</th><th>คิดยังไง</th><th>ผล</th></tr>
   <tr><td>booking</td><td>ห้องประชุม 60 ห้อง × 5 ครั้ง + โต๊ะ 1,200 ครั้ง ต่อวัน</td><td>~1,500 ต่อวัน ≈ 550,000 ต่อปี</td></tr>
   <tr><td>event ประตูและ Wi-Fi</td><td>คนมา ~1,300 คนต่อวัน × ~9 event ต่อคน</td><td>~12,000 ต่อวัน ≈ 4.4 ล้านต่อปี <b>(ตารางใหญ่สุด)</b></td></tr>
-  <tr><td>การค้นหาห้อง</td><td>~5 ครั้งต่อ booking · ช่วงพีคเช้า</td><td>ไม่ถึง 1 ครั้งต่อวินาที · ออกแบบเผื่อไว้ 10</td></tr>
-  <tr><td>ขนาดข้อมูล</td><td>~5.5 ล้านแถวต่อปี (booking + event + บรรทัด credit + การจ่ายเงิน) × 100–200 byte</td><td>~0.6–1.1 GB ต่อปี</td></tr>
+  <tr><td>การค้นหาห้อง</td><td>~5 ครั้งต่อ booking = ~7,500 ต่อวัน · สมมติว่า 1/4 ของทั้งวันอยู่ในชั่วโมง 08:30–09:30: 1,875 ÷ 3,600 วินาที</td><td>~0.5 ครั้งต่อวินาที (ประมาณสูงไว้ เพราะนับเหมือน 3 สาขาพีคพร้อมกัน ทั้งที่เช้าของ Barcelona มาทีหลัง Bangkok หลายชั่วโมง) · ออกแบบเผื่อไว้ 10 = 20 เท่า ทีมเลือกเอง {T}</td></tr>
+  <tr><td>การเขียน</td><td>booking ~1,500 + event ~12,000 = ~13,500 ต่อวัน · ถ้าเฉลี่ยใน 12 ชั่วโมงเปิด ≈ 0.3 ต่อวินาที</td><td>ช่วงพีคไม่ถึง 10 ต่อวินาที</td></tr>
+  <tr><td>ขนาดข้อมูล</td><td>~5.5 ล้านแถวต่อปี (booking + event + บรรทัด credit + การจ่ายเงิน) × 100–200 byte</td><td>~0.6–1.1 GB ต่อปี · วัดจริงจากขนาดแถวใน seed ได้ 0.55 GB {R} (D5)</td></tr>
 </table>
 <p><b>เอาไปใช้ทำอะไร:</b> ใบแล็บ S10 บอกว่า Postgres เครื่องเดียวรับได้ "หลักพัน writes ต่อวินาที" และ "หลักร้อย GB" {N} เทียบทีละตัว: writes ของเราช่วงพีคไม่ถึง 10 ครั้งต่อวินาที (ต่ำกว่าหลักพันอย่างน้อยราว 100 เท่า) · ข้อมูลโตปีละราว 1 GB ถ้าเก็บ event 2 ปีและ booking 7 ปีตาม D1 รวมแล้วก็ยังแค่หลักไม่กี่ GB (ต่ำกว่าหลักร้อย GB อย่างน้อยราว 100 เท่า) ตัวเลขชุดนี้จะเป็นหลักฐานหลักของ <b>ADR</b> (Architecture Decision Record คือเอกสาร D5 ที่บันทึกการตัดสินใจเรื่องโครงสร้างระบบหนึ่งเรื่อง พร้อมทางเลือกและเหตุผล) ว่าทำไม "Postgres ตัวเดียวพอ" นี่คือความหมายของคำว่า "non-functional needs drive later decisions"</p>
 <p><b>ความสดของข้อมูล</b> ก็ต้องเขียนไว้: ห้องว่างและยอด credit ต้อง<b>ถูกต้องตอนนี้</b> ส่วนรายงาน (Q3, Q5, Q7, Q8) ช้าได้ 24 ชั่วโมง</p>
@@ -440,13 +445,13 @@ part5 = f"""
   <li><code>location.currency_code</code> ขึ้นกับประเทศ (เป็นกฎที่ทีมสมมติสำหรับ 3 ประเทศนี้ ในโลกจริงไม่ได้เป็นแบบนี้ทุกประเทศ) ตามตำราถือเป็น transitive dependency แต่มีแค่ 3 สาขาที่ไม่เคยเปลี่ยน ถ้าแยกเป็นตารางประเทศ ก็แค่ทำให้ Q5 ต้อง join เพิ่มโดยไม่ได้ลดความเสี่ยงจริง</li>
 </ul>
 
-<h3>5.4 สิ่งที่ schema บังคับไม่ได้ (D4 ต้องทำ)</h3>
+<h3>5.4 สิ่งที่ schema ยังบังคับไม่ได้ (ต้องพูดเองก่อนโดนถาม)</h3>
 <ul>
-  <li>booking ต้องอยู่ในเวลาเปิดของสาขา (กฎ "ไม่เกิน 12 ชั่วโมง" ไม่พอ: จอง 19:00–21:00 แค่ 2 ชั่วโมง ผ่าน CHECK แต่เลยเวลาปิด 20:00)</li>
-  <li>บริษัทที่จ่ายต้องเป็นบริษัทของคนที่จอง · สมาชิกรายบุคคลจ่ายด้วย credit ไม่ได้</li>
+  <li><b>booking ต้องอยู่ในเวลาเปิดของสาขา: ยังไม่มีอะไรบังคับ</b> กฎ "ไม่เกิน 12 ชั่วโมง" ไม่พอ: จอง 19:00–21:00 แค่ 2 ชั่วโมงผ่าน CHECK แต่เลยเวลาปิด 20:00 · ทีมลองแล้วว่า booking ตอนตี 3 ใส่ได้จริง (<code>defence-notes.md</code>) · <code>checks.sql</code> แค่พิสูจน์ว่าข้อมูลของเราไม่ผิดกฎ ไม่ได้แปลว่าฐานข้อมูลกันไว้ · ต้นแบบ trigger ที่บังคับได้อยู่ใน <code>work/ai-pair-s12/3-fixed-migration.sql</code> แต่ยังไม่ได้ใส่ใน D2</li>
+  <li>บริษัทที่จ่ายต้องเป็นบริษัทของคนที่จอง · สมาชิกรายบุคคลจ่ายด้วย credit ไม่ได้: ถ้าจองผ่าน D4 หรือ <code>book_space()</code> จะถูกเสมอ เพราะดึงบริษัทจาก <code>member</code> เอง แต่ owner ที่ INSERT ตรงยังใส่ผิดได้</li>
   <li>booking หนึ่งจ่ายได้ครั้งเดียว ด้วยวิธีเดียว: partial UNIQUE กันการหัก credit ซ้ำและจ่ายบัตรซ้ำได้ แต่ถ้า booking เดียวมีทั้งบรรทัดหัก credit <b>และ</b>การจ่ายบัตร D2 ยังยอมให้ผ่าน</li>
 </ul>
-<p>ทั้งสามข้อต้องเทียบข้ามตาราง transaction จองห้องของ D4 จะเป็นตัวเช็ก การบอกตรงๆ ว่า schema กันอะไรไม่ได้ ดีกว่าทำเป็นว่ากันได้ทุกอย่าง</p>
+<p>ทั้งสามข้อต้องเทียบข้ามตาราง CHECK มองได้แค่แถวเดียวจึงทำไม่ได้ ต้องใช้ trigger หรือให้ทุกการเขียนผ่านฟังก์ชัน การบอกตรงๆ ว่า schema กันอะไรไม่ได้ ดีกว่าทำเป็นว่ากันได้ทุกอย่าง</p>
 {check("ทำไม <code>booking.company_id</code> (บริษัทที่จ่าย) ถึงถูกตัดออกจากร่างแรก",
        "<p>เพราะข้อเท็จจริง \"บริษัทไหนจ่าย booking นี้\" มีอยู่แล้วในสมุดบัญชี (บรรทัดหักเงินของ booking นั้นมี company_id) ถ้าเก็บสองที่ วันหนึ่งอาจไม่ตรงกัน ถ้าต้องใช้ก็ join เอา</p>")}
 """
@@ -454,24 +459,28 @@ part5 = f"""
 # ============================================================ 6. proof
 part6 = f"""
 <h2 id="proof">6. หลักฐานว่าใช้ได้จริง</h2>
-<div class="one">schema รันผ่านบนฐานข้อมูลเปล่า การทดสอบ 24 รายการผ่านหมด แผนผัง DBML ตรงกับ schema และ query ของทั้ง 8 คำถามรันได้และมีผล (แต่ยังไม่ได้ตรวจความถูกต้องแบบอิสระทุกข้อ)</div>
+<div class="one">schema รันผ่านบนฐานข้อมูลเปล่า การทดสอบ 24 รายการผ่านหมด แผนผัง DBML ตรงกับ schema ทั้ง 8 คำถามมี query ที่สองตรวจคำตอบใน D3 และการทดสอบสิทธิ์ 44 รายการผ่านหมด</div>
 <p>ทั้งหมดนี้รันบน PostgreSQL 17.12 ใน Docker วันนี้ {R} ซึ่งเป็นเวอร์ชันเดียวกับ Supabase ของ Leo (บันทึกไว้ใน <code>CLAUDE.md</code> ของ workspace CS206)</p>
 <table>
   <tr><th>ตรวจอะไร</th><th>ผล</th></tr>
   <tr><td>schema + การทดสอบ 24 รายการ (ข้อ 1–23 และ 5b ใน <code>work/d2-rule-tests.sql</code>)</td><td class="ok">PASS ทั้ง 24 · test ที่คาดว่าจะถูกปฏิเสธจะดักเฉพาะ error ชนิดนั้น ถ้าได้ชนิดอื่น การรันจะหยุดทันที</td></tr>
   <tr><td>DBML กับ schema (<code>work/dbml-vs-schema.py</code>, ผลใน <code>.out.txt</code>)</td><td class="ok">14 ตาราง, 69 คอลัมน์ (พร้อมชนิดข้อมูล), 20 คอลัมน์ FK ไม่ซ้ำกัน ตรงกันหมด</td></tr>
-  <tr><td>8 คำถามบนข้อมูลทดสอบ 1,008 booking (<code>work/questions-check.sql</code>)</td><td>รันได้และมีผลทุกข้อ · <b>ตรวจด้วย query ที่สองแล้วแค่ Q2</b> (ยอด = ผลรวมสมุด) ที่เหลือเป็นแค่การลองรัน การตรวจว่าถูกจริงเป็นงานของ D3</td></tr>
+  <tr><td>8 คำถามบนข้อมูลทดสอบ 1,008 booking (<code>work/questions-check.sql</code>)</td><td>รันได้และมีผลทุกข้อ (ข้อมูลชุดเล็กตอนทำ D2)</td></tr>
+  <tr><td>D3: ข้อมูล 46,553 booking ใน 91 วัน (<code>D3_data_queries/</code>)</td><td class="ok">invariant 7 ข้อได้ 0 ทุกข้อ · ทั้ง 8 คำถามมี query ที่สองที่ได้ตัวเลขเดียวกันด้วยวิธีอื่น · ตัวตรวจจับคำตอบผิดของเราเองได้ 2 ข้อ (Q6 และ Q3)</td></tr>
+  <tr><td>สิทธิ์ (<code>work/access-tests.sql</code>)</td><td class="ok">PASS ทั้ง 44 · ทุก test ทำใน transaction แล้ว rollback · error ที่คาดว่าจะเจอถูกตรวจชนิดด้วย · หลังใส่สิทธิ์ ผลของ D3 ยังเหมือนเดิมทุกตัวอักษร</td></tr>
 </table>
 <p><b>ข้อมูลทดสอบไม่ใช่ D3:</b> ใช้แค่พิสูจน์ว่า schema มีข้อมูลพอ ตัวอย่างเช่น Q8 ได้ 80 นาทีเท่ากันทุกขนาดห้อง เพราะสูตรสร้างข้อมูลทำให้ทุกขนาดห้องมี booking 2 ชั่วโมงราวหนึ่งในสาม ที่เหลือ 1 ชั่วโมง (นับแล้ว: 29/89, 31/92, 30/90, 31/92) ค่าเฉลี่ยจึงออกมา 80 นาทีเหมือนกันหมด {R} D3 ต้องสร้างข้อมูลที่หลากหลายกว่านี้ ("realistic and varied") {B}</p>
 <p><b>บทเรียนจากการรันวันนี้</b> (ผลรอบแรกเก็บไว้ใน <code>work/d2-rule-tests.first-run.out.txt</code>): test รอบแรกล้มทั้งที่ schema ถูก เพราะ INSERT ที่ถูกปฏิเสธก็ยังใช้เลข id จาก sequence ไปแล้ว booking ถัดมาจึงได้เลข 3 แทน 2 และ test ที่อ้าง "booking 2" ก็ชี้ผิดแถว {R} สรุปคือ id ที่ข้ามเลขเป็นเรื่องปกติ อย่าเขียน query หรือ test ที่ถือว่า id เรียงต่อกัน</p>
 <details><summary>ผลรันจริง: การทดสอบ 24 รายการ</summary>{code(rule_out)}</details>
-<details><summary>ผลรันจริง: 8 คำถาม</summary>{code(q_out)}</details>
+<details><summary>ผลรันจริง: 8 คำถาม (ข้อมูลชุดเล็กตอน D2)</summary>{code(q_out)}</details>
+<details><summary>ผลรันจริง: การทดสอบสิทธิ์ 44 รายการ</summary>{code(acc_out)}</details>
 """
 
 # ============================================================ 7. RLS and roles
 part7 = f"""
-<h2 id="rls">7. จากคาบ S11: RLS และ role</h2>
-<div class="one">GRANT บอกว่า role ไหนแตะ<b>ตาราง</b>ไหนได้ ส่วน RLS บอกว่าแตะได้<b>แถว</b>ไหน ในแบบที่แอปต่อฐานข้อมูลด้วย role เดียว ฐานข้อมูลรู้แค่ role ของการเชื่อมต่อ แอปต้องบอกเองว่าตอนนี้เป็น "คน" ไหน</div>
+<h2 id="rls">7. สิทธิ์: role และ RLS</h2>
+<div class="one">GRANT บอกว่า role ไหนแตะ<b>ตารางหรือคอลัมน์</b>ไหนได้ ส่วน RLS บอกว่าแตะได้<b>แถว</b>ไหน ตอนนี้ DeskNest มี role 5 ตัว หนึ่งตัวต่อผู้ใช้หนึ่งกลุ่มใน D1 เปิด RLS 10 ตาราง และทดสอบแล้ว 44 รายการ (7.2) ส่วน 7.1 คือแบบฝึกในคาบที่เป็นจุดเริ่ม</div>
+<p class="meta">คาบ 11 อาจารย์สั่งทุกทีม: "I want you to enable row level security and also think about accesses and different permissions for different users" และวันศุกร์จะถาม "Who can access and what? What tables, what rows" {N}</p>
 <p><b>สองคำก่อนเริ่ม:</b> <b>role</b> คือชื่อผู้ใช้ในฐานข้อมูล ใช้แทนคน โปรแกรม หรือกลุ่มก็ได้ · <b>owner</b> คือ role ที่เป็นเจ้าของตาราง (ปกติคือคนที่สร้าง)</p>
 <p><b>ที่ทำในคาบ (AI pair block):</b> ให้ AI อีกค่าย (Codex) เขียนหน้า "My bookings" ตาม prompt ของสไลด์ แล้วโจมตีคำตอบบนฐานข้อมูลจริง {R} โค้ดอยู่ที่ <code>work/ai-pair-s11/2-ai-answer-codex.md</code></p>
 <table>
@@ -481,7 +490,7 @@ part7 = f"""
   <tr><td>3. user A เห็นแถวของ user B ได้ไหม</td><td class="bad">ได้ ต้นเหตุคือฟังก์ชัน<b>รับเลข member จากคนเรียกแล้วเชื่อเลย</b>: คนเรียกบอกว่า "ฉันคือ member 2" → ฟังก์ชันเชื่อ → เห็นและยกเลิก booking ของ member 2 ได้ ส่วน SECURITY DEFINER คือเหตุที่ฟังก์ชันเข้าถึงตารางได้ทั้งที่ <code>desknest_web</code> ไม่มีสิทธิ์อ่านตารางเอง</td></tr>
 </table>
 
-<h3>7.1 RLS คืออะไร</h3>
+<h3>7.1 RLS คืออะไร (จากแบบฝึก AI pair ในคาบ)</h3>
 <p>พอสั่ง <code>ALTER TABLE booking ENABLE ROW LEVEL SECURITY</code> การอ่านหรือแก้แถวแบบปกติต้องมี policy อนุญาตถึงจะผ่าน ถ้าไม่มี policy เลยจะไม่เห็นอะไรเลย (default deny) {C} (คู่มือ PostgreSQL §5.9) <b>ข้อยกเว้นที่ต้องรู้คู่กัน:</b> owner ของตารางปกติข้าม RLS (ยกเว้นสั่ง <code>FORCE ROW LEVEL SECURITY</code>) · superuser และ role ที่มี <code>BYPASSRLS</code> ข้ามเสมอ · คำสั่งระดับทั้งตารางอย่าง <code>TRUNCATE</code> ไม่อยู่ใต้ RLS {C}</p>
 <p><b>ภาพที่ช่วยจำ: policy แบบ <code>USING</code> เหมือน <code>WHERE</code> ที่ฐานข้อมูลเติมให้เองตอนอ่าน</b> ส่วนตอนเขียนใช้ <code>WITH CHECK</code> (ข้างล่าง)</p>
 {code('''CREATE POLICY booking_own_select ON booking FOR SELECT TO desknest_web
@@ -496,21 +505,22 @@ part7 = f"""
 <div class="warn"><b>ข้อจำกัด:</b> role ของแอปยังตั้ง <code>app.member_id = 2</code> เองได้ (ทดสอบแล้ว ทำได้จริง) RLS แบบนี้กันกรณี query ที่ลืมใส่ <code>WHERE</code> แต่กันแอปที่ถูกเจาะไม่ได้ ถ้าจะปลอดภัยจริง ตัวตนต้องมาจากสิ่งที่แอปปลอมไม่ได้ เช่น token login ที่ฐานข้อมูลตรวจลายเซ็นเอง {M}</div>
 <details><summary>ผลโจมตีซ้ำหลังแก้</summary>{code(rls_out)}</details>
 
-<h3>7.2 ของเรามี role อะไร</h3>
-<p><b>D2 ยังไม่สร้าง role หรือ RLS policy ของโปรเจกต์เลย</b> ในการทดสอบของเรา ตารางเป็นของ <code>postgres</code> เพราะเราสร้างด้วย role นั้น ส่วน <code>desknest_web</code> สร้างขึ้นตอนทดสอบในคาบเท่านั้น ต้องแยกสองชั้นนี้ให้ออก:</p>
+<h3>7.2 สิทธิ์ของ DeskNest ที่ทำแล้ว (<code>D2_schema/D2-access.sql</code>)</h3>
+<p>แบบเดียวกับตัวอย่าง partner ในคาบ 11 {N}: <b>role หนึ่งตัวต่อหนึ่งงาน</b> และแอปบอกตัวตนผ่านค่าที่ตั้งเฉพาะใน transaction นั้น เช่น <code>SET LOCAL app.member_id = '2958'</code> (แบบเดียวกับ <code>app.restaurant_id</code>) ถ้าไม่ได้ตั้ง จะเห็น 0 แถว {R}</p>
 <table>
-  <tr><th>ชั้น</th><th>ตอบว่า</th><th>ของเรา</th></tr>
-  <tr><td>Postgres role</td><td>การเชื่อมต่อนี้เป็นใคร (คน โปรแกรม หรือกลุ่มก็ได้)</td><td>ข้อเสนอ: โปรแกรมละ role</td></tr>
-  <tr><td>ผู้ใช้ในแอป</td><td><b>คน</b>ไหนกำลังใช้</td><td>สมาชิกราว 4,000 คน (ตัวเลขประมาณ) ใช้ role เดียวกัน แอปบอกตัวตน แล้ว RLS กรองแถว</td></tr>
+  <tr><th>role</th><th>ใช้เมื่อ</th><th>เห็นแถวไหน</th><th>ห้าม</th></tr>
+  <tr><td><code>desknest_member</code></td><td>สมาชิกใช้แอป</td><td>booking และแถว member ของตัวเอง · ทุก space และ amenity · view <code>space_busy</code> (รู้ว่าห้องไม่ว่างช่วงไหน แต่ไม่รู้ว่าใครจอง)</td><td>INSERT booking หรือแถวใน ledger ตรงๆ · ข้อมูลคนอื่น</td></tr>
+  <tr><td><code>desknest_company_admin</code></td><td>admin ของบริษัท</td><td>บริษัทตัวเอง: ยอด, ledger, plan, พนักงาน, payment · อ่านอย่างเดียว</td><td>เติม credit เอง · booking</td></tr>
+  <tr><td><code>desknest_manager</code></td><td>ผู้จัดการสาขา</td><td>booking และ event ประตูของสาขาตัวเอง · <b>ชื่อ</b>ของสมาชิกที่เคยจองสาขานี้ (ไม่เห็นอีเมล) · แก้ห้อง ราคา amenity ของสาขาตัวเองได้</td><td>สาขาอื่น · อีเมล · เรื่องเงิน</td></tr>
+  <tr><td><code>desknest_finance</code></td><td>ฝ่ายการเงิน</td><td>payment, booking, ledger, company ทุกสาขา · อ่านอย่างเดียว</td><td>ตาราง member ทั้งตาราง (ได้ error ไม่ใช่ผลว่าง)</td></tr>
+  <tr><td><code>desknest_door</code></td><td>เครื่องอ่านบัตรและ Wi-Fi</td><td>ไม่เห็นอะไรเลย · INSERT event ได้อย่างเดียว</td><td>SELECT ทุกตาราง แม้แต่ <code>INSERT … RETURNING</code></td></tr>
+  <tr><td>owner</td><td>คนที่รัน <code>D2-schema.sql</code></td><td>ทุกอย่าง และข้าม RLS</td><td><b>แอปห้าม login ด้วย role นี้</b></td></tr>
 </table>
-<p>ข้อเสนอถ้าจะทำต่อ (ยังไม่ได้ทำ และ brief ไม่ได้บังคับ):</p>
-<table>
-  <tr><th>role</th><th>ใครใช้</th><th>สิทธิ์</th></tr>
-  <tr><td><code>desknest_owner</code></td><td>ตอนสร้างตารางเท่านั้น</td><td>เจ้าของทุกตาราง <b>แอปห้ามใช้</b></td></tr>
-  <tr><td><code>desknest_web</code></td><td>สมาชิกและ admin ผ่านแอป</td><td>booking ผ่าน RLS</td></tr>
-  <tr><td><code>desknest_report</code></td><td>ผู้จัดการสาขา ฝ่ายการเงิน</td><td>อ่านอย่างเดียว</td></tr>
-  <tr><td><code>desknest_door</code></td><td>เครื่องอ่านบัตร และ Wi-Fi</td><td><b>เพิ่ม event ได้อย่างเดียว</b> อ่านอะไรไม่ได้</td></tr>
-</table>
+<p><b>ตัวอย่าง GRANT กับ policy ทำงานคู่กัน:</b> manager ได้ GRANT แค่คอลัมน์ <code>member_id, company_id, full_name, home_location_id</code> (ไม่มี <code>email</code>) แล้ว policy กรองอีกชั้นให้เหลือเฉพาะคนที่เคยจองสาขาของเขา ผล {R}: สาขา 1 เห็นสมาชิก 2,439 จาก 4,000 คน ส่วน <code>SELECT email</code> ได้ permission denied</p>
+<p><b>Query เดียวกัน คนละคน คนละแถว {R}:</b> manager สาขา 1 นับ booking ได้ 15,262 สาขา 2 ได้ 15,399 · member 2958 เห็น booking ของตัวเอง 28 แถว แต่ผ่าน <code>space_busy</code> เห็นช่วงที่ไม่ว่างครบ 41,889 แถว · member 985 ยกเลิก booking ของ member 2958 ได้ 0 แถว</p>
+<p><b>จองผ่าน <code>book_space()</code> เท่านั้น:</b> เป็นคำสั่งเดียวกับ D4 ห่อเป็นฟังก์ชัน <code>SECURITY DEFINER</code> (รันด้วยสิทธิ์ owner) ไม่มี role ไหนเขียน ledger เองได้ จึงเสก credit ให้ตัวเองไม่ได้ ฟังก์ชันเอาตัวตนจาก login ไม่รับจาก parameter (บทเรียนจากรูใน 7.1) และเอาราคาจากแถวของห้อง ไม่ใช่จาก request · ทดสอบแล้ว: หัก −16 credits (8 ต่อชั่วโมง × 2 ชั่วโมง) และถ้าจองซ้อน EXCLUDE ยังกันได้ {R}</p>
+<p><b>ข้อมูลส่วนตัว</b> (ติดป้ายด้วย <code>COMMENT ON</code> ในฐานข้อมูลแล้ว): <code>member.email</code>, <code>member.full_name</code>, <code>booking</code> (ใครอยู่ที่ไหน เมื่อไร) และ <code>access_event</code> (ทุกครั้งที่เข้าตึก)</p>
+<div class="warn"><b>ข้อจำกัดที่ต้องพูดเอง:</b> (1) ฐานข้อมูลเชื่อ member id ที่ server ตั้ง ถ้า server โดนเจาะ ผู้โจมตีอ้างเป็นใครก็ได้ ต้องใช้ token login ที่มีลายเซ็นถึงจะแยกกันได้จริง (เช่น <code>auth.uid()</code> ของ Supabase) {M} (2) ยกเลิก booking แล้วยังไม่คืน credit (3) <code>space_busy</code> เห็นการจองย้อนหลังด้วย ซึ่งเป็นข้อมูลธุรกิจแม้ไม่ใช่ข้อมูลส่วนตัว</div>
 {check("ทำไม <code>desknest_door</code> ถึงไม่ควรอ่าน <code>access_event</code> ได้ ทั้งที่เป็นตารางที่มันเขียนเองทุกวัน",
        "<p>เครื่องอ่านบัตรแค่ต้องบันทึก ไม่ต้องอ่าน ถ้าเครื่องถูกเจาะแล้วอ่านได้ คนร้ายจะรู้ว่าใครเข้าออกตึกเมื่อไรทั้งหมด หลักนี้คือ least privilege: ให้สิทธิ์เท่าที่งานต้องใช้</p>")}
 """
@@ -529,24 +539,29 @@ part8 = f"""
 {dq("3. credit กันติดลบยังไง",
     "<p>มี CHECK (credit_balance ≥ 0) บน company ยอดถูกอัปเดตโดย trigger ใน transaction เดียวกับบรรทัดในสมุดบัญชี ถ้ายอดจะติดลบทั้งหมดจะถูกยกเลิก สมุดบัญชีห้ามแก้หรือลบ ยอดจึงเท่ากับผลรวมของสมุดเสมอ</p>")}
 {dq("4. schema อยู่ normal form ไหน",
-    "<p>3NF ตาม functional dependency ที่เราเขียนไว้ มีข้อยกเว้นที่ตั้งใจหนึ่งข้อคือยอด credit ซึ่งเป็นผลรวมของสมุดบัญชี เก็บไว้เพื่อให้มีแถวเดียวสำหรับ CHECK และสำหรับให้คนที่จองพร้อมกันต่อคิว มี trigger ดูแล (ช่องโหว่ที่เหลือคือการแก้ยอดตรงๆ) และมีที่ยอมรับอีกสองจุด: สกุลเงินขึ้นกับประเทศใน location (3 แถว) และ location_id ใน access_event ซ้ำกับสาขาของห้อง ซึ่ง FK สองคอลัมน์กันไม่ให้ขัดกัน</p>")}
+    "<p><b>ประโยคแรกต้องเป็นนิยาม:</b> “Every non-key column depends on the key, the whole key, and nothing but the key.” (อาจารย์ถามข้อนี้ 3 ทีมในคาบ 11 และเรียกว่า weak spot ทุกทีมที่ตอบวน {N}) แล้วค่อยต่อว่า schema เราอยู่ใน 3NF ตาม functional dependency ที่เราเขียนไว้ มีข้อยกเว้นที่ตั้งใจหนึ่งข้อคือยอด credit ซึ่งเป็นผลรวมของสมุดบัญชี เก็บไว้เพื่อให้มีแถวเดียวสำหรับ CHECK และสำหรับให้คนที่จองพร้อมกันต่อคิว มี trigger ดูแล (ช่องโหว่ที่เหลือคือการแก้ยอดตรงๆ) และมีที่ยอมรับอีกสองจุด: สกุลเงินขึ้นกับประเทศใน location (3 แถว) และ location_id ใน access_event ซ้ำกับสาขาของห้อง ซึ่ง FK สองคอลัมน์กันไม่ให้ขัดกัน</p>")}
 {dq("5. twist ของคุณคืออะไร แก้ยังไง",
     "<p>แต่ละสาขามี amenity ต่างกัน และแต่ละห้องมีอุปกรณ์ต่างกัน เราแก้ด้วยตาราง amenity กับตาราง link สองตัว ไม่ใช้คอลัมน์ต่อ amenity หรือ jsonb เพราะ Q7 ต้อง GROUP BY ตาม amenity</p>")}
 {dq("6. รู้ได้ยังไงว่าใครจองแล้วไม่มา",
     "<p>ไม่มีตาราง check-in จึงอนุมาน: ตรวจเฉพาะ booking ที่ไม่ยกเลิกและจบไปแล้ว ถ้าไม่มี event ประตูหรือ Wi-Fi ของคนนั้น ที่สาขานั้น ตั้งแต่ 15 นาทีก่อนเริ่มจนจบ นับว่าไม่มา ใช้สองแหล่งเพราะแต่ละแหล่งมีจุดบอด และ event บอกได้แค่ว่ามาที่สาขา ไม่ได้บอกว่าเข้าห้อง</p>")}
-{dq("7. RLS คืออะไร",
-    "<p>policy ที่ทำให้ฐานข้อมูลกรองแถวเอง: <code>USING</code> กรองแถวที่อ่าน <code>WITH CHECK</code> ตรวจแถวที่เขียน ถ้าเปิด RLS แต่ไม่มี policy จะไม่เห็นอะไรเลย owner (ปกติ) superuser และ BYPASSRLS ข้าม RLS ได้ ในงาน S11 รูหลักคือฟังก์ชันเชื่อเลข member ที่คนเรียกส่งมา เราแก้ด้วยการเอา parameter นั้นออก ใช้ SECURITY INVOKER ให้สิทธิ์ตรง และเขียน policy สองตัว ข้อจำกัดคือแอปยังตั้งตัวตนเองได้</p>")}
-{dq("8. (เขียนสด) ห้องประชุมที่นั่งได้อย่างน้อย 6 คนในสาขา 1",
+{dq("7. RLS คืออะไร และใครเห็นอะไรในระบบเรา",
+    "<p>policy ที่ทำให้ฐานข้อมูลกรองแถวเอง: <code>USING</code> กรองแถวที่อ่าน <code>WITH CHECK</code> ตรวจแถวที่เขียน ถ้าเปิด RLS แต่ไม่มี policy จะไม่เห็นอะไรเลย owner (ปกติ) superuser และ BYPASSRLS ข้าม RLS ได้ · ของเรามี role 5 ตัวตามผู้ใช้ใน D1: สมาชิกเห็นแค่ของตัวเอง manager เห็นแค่สาขาตัวเอง (ชื่อแต่ไม่เห็นอีเมล) finance เห็นเรื่องเงินแต่อ่าน member ไม่ได้ ระบบประตูเขียนได้อย่างเดียว ทดสอบ 44 รายการ · ข้อจำกัด: ฐานข้อมูลเชื่อตัวตนที่ server ตั้ง</p>")}
+{dq("8. ตัวเลข 1,500 booking ต่อวัน หรือ 0.5 ครั้งต่อวินาที วัดมายังไง",
+    "<p><b>ไม่ได้วัด</b> เพราะไม่มี DeskNest จริง โจทย์ไม่ได้ให้ตัวเลข ทีมจึงประมาณจากขนาดเครือข่าย แล้วจดวิธีคิดไว้ข้างตัวเลขทุกตัว: ห้องประชุม 60 ห้อง × 5 ครั้ง + โต๊ะ 1,200 ครั้ง = 1,500 ซึ่งเป็นเพดานของวันที่ยุ่งที่สุด ข้อมูลทดสอบใช้แค่ราว 40% · 0.5 ต่อวินาที มาจากการสมมติว่า 1/4 ของการค้นหาทั้งวันอยู่ในชั่วโมงแรก (อาจารย์ถามทีม case 3 ว่า How did you measure 5,000?)</p><pre>We didn't measure it, because there is no real DeskNest.\nIt's an estimate from the network size, and the arithmetic is next to each number in D1.</pre>")}
+{dq("9. ทำไมเลือก data type นี้",
+    "<p>เวลาใช้ <code>timestamptz</code> เพราะมี 3 time zone · เงินใช้ <code>numeric</code> ไม่ใช้ float · credit เป็นจำนวนเต็มจึงใช้ <code>int</code> · รหัสประเทศและสกุลเงินยาวตายตัวจึงใช้ <code>char(2)</code> และ <code>char(3)</code> · ตารางที่โตไม่หยุด (booking, ledger, payment, access_event) ใช้ id แบบ <code>bigint</code> · ชื่อกับอีเมลใช้ <code>text</code> เพราะไม่มีกฎเรื่องความยาวที่ต้องบังคับ</p>")}
+{dq("10. (เขียนสด) ห้องประชุมที่นั่งได้อย่างน้อย 6 คนในสาขา 1",
     "<pre>SELECT name, capacity\nFROM space\nWHERE location_id = 1\n  AND space_type = 'meeting_room'\n  AND capacity &gt;= 6\nORDER BY capacity;</pre>")}
-{dq("9. (เขียนสด) จำนวน booking ที่ยังไม่ยกเลิก ต่อสาขา (รวมสาขาที่ยังไม่มีใครจองด้วย)",
+{dq("11. (เขียนสด) จำนวน booking ที่ยังไม่ยกเลิก ต่อสาขา (รวมสาขาที่ยังไม่มีใครจองด้วย)",
     "<pre>SELECT l.name, count(b.booking_id) AS bookings\nFROM location l\nLEFT JOIN space s   ON s.location_id = l.location_id\nLEFT JOIN booking b ON b.space_id = s.space_id AND b.status = 'confirmed'\nGROUP BY l.name\nORDER BY bookings DESC;</pre><p>เริ่มจาก <code>location</code> แล้ว <code>LEFT JOIN</code> สาขาที่ไม่มี booking จะได้ 0 ใช้ <code>count(b.booking_id)</code> ไม่ใช่ <code>count(*)</code> เพราะ <code>count(*)</code> จะนับแถว NULL เป็น 1 · เงื่อนไข status ต้องอยู่ใน <code>ON</code> ถ้าย้ายไปไว้ใน <code>WHERE</code> สาขาที่ไม่มี booking จะหายไป</p>")}
 
 <h2 id="next">ยังเหลืออะไรของ D1 / D2</h2>
 <ul>
   {png_todo}
-  <li>ยืนยันสมมติฐาน 5 ข้อกับอาจารย์ (ข้อ 3 ก่อน) และตัดสินเรื่องหน้าต่างของ Q4 (15 หรือ 60 นาที)</li>
+  <li>ยืนยันสมมติฐาน 5 ข้อกับอาจารย์ (ข้อ 1 กับ 3 ก่อน) และขอ feedback ของ Checkpoint 1 กับ 2</li>
+  <li>เวลาเปิดสาขายังไม่มีอะไรบังคับ (5.4): ตัดสินว่าจะใส่ trigger จาก <code>work/ai-pair-s12/</code> หรือจะพูดเป็นข้อจำกัด</li>
   <li>Fay ต้องอ่านหน้านี้ด้วย เพราะคำถามรายคนถามทุกคน</li>
-  <li>AI log (D6): brief ขอ "at least 5 entries" และ "at least one AI mistake found and fixed" {B} ตอนนี้มี 4 รายการ บันทึกให้ชัดว่าใครเจอ ใครแก้ และใครรันตรวจซ้ำ (ตอนนี้ Claude เป็นคนเจอ ถ้าคุณหรือ Fay รันตรวจเองตาม <code>work/</code> ก็เขียนเพิ่มได้ว่าทีมตรวจซ้ำแล้ว)</li>
+  <li>AI log (D6): มี 10 รายการแล้ว (brief ขอ 5) และมีหลายรายการที่ AI พลาดแล้วถูกจับได้ {B} ส่วนที่ยังขาดคือ entry 1 ที่รอ feedback ของ Checkpoint 1</li>
 </ul>
 """
 
