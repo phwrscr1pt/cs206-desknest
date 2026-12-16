@@ -1,0 +1,9 @@
+PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+
+run      schema     seed  indexes    total
+1          0.0s     3.1s     0.1s     3.3s
+2          0.0s     3.2s     0.1s     3.3s
+3          0.0s     3.2s     0.1s     3.3s
+
+rows built: 46553 bookings, 174150 access events
+(database dropped)
