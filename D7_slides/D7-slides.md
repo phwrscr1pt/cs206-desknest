@@ -71,8 +71,10 @@ not decoration:
 
 - Two bookings cannot overlap in one space. `EXCLUDE USING gist (space_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&)`
 - A company's credit balance cannot go below zero. `CHECK (credit_balance >= 0)`
-- A booking cannot be shorter than 30 minutes, or end before it starts.
-- A payment cannot belong to a currency the locations do not use.
+- A booking cannot end before it starts, and cannot run longer than 12 hours, which is one
+  opening day. `CHECK (ends_at > starts_at)` and `CHECK (ends_at - starts_at <= interval '12 hours')`
+- A door or Wi-Fi event cannot put a space at a location it does not belong to. The foreign key is
+  on the pair: `FOREIGN KEY (space_id, location_id) REFERENCES space (space_id, location_id)`
 
 The range is `[)`, half open, so 10:00 to 11:00 and 11:00 to 12:00 do not collide. We tested that
 boundary rather than assuming it.

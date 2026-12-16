@@ -105,3 +105,76 @@ record, gives seconds. Managed services include daily backups and usually charge
 > and the example was a balance that must never go below zero while two withdrawals arrive at once. That
 > is our credit rule. A CHECK cannot see two tables, so the balance is kept by a trigger in the same
 > transaction as the ledger row."
+
+## The five about the work done after 15 December
+
+These cover D3 and the measurements. The talking guide walks D1 to D5, but it was written before
+this work existed, so these are the ones neither of us can answer from it. The individual question
+goes to either of us about any part, so both of us learn all five.
+
+### Why the data is the same every time it is built
+
+> "There is no `random()` in `seed.sql` and no `now()` in any query. Rows come from the md5 of a key,
+> and the file sets its time zone at the top. We re-ran the whole build and `checks.out.txt` and
+> `queries.out.txt` came back identical byte for byte, so a recorded answer can be checked against a
+> fresh database."
+
+The build takes 3.3 seconds from an empty database: 0.0 for the schema, 3.2 for the seed, 0.1 for the
+indexes, three runs recorded in `build-timing.out.txt`. That is why we can rebuild it in front of you.
+
+### What `checks.sql` is for
+
+> "Seven invariants that must all come back zero: a balance that disagrees with its ledger, a company
+> below zero credits, a booking outside opening hours, two confirmed bookings that overlap, a booking
+> on an inactive space, a payment with no exchange rate on or before its day, and an access event at
+> the wrong location for its space."
+
+Four of the seven are also constraints, so they could not be non-zero: the overlap is the EXCLUDE,
+the balance and the negative credits are the CHECK and its trigger, the wrong location is the
+composite foreign key. The other three are only checks.
+
+Say that difference out loud, because the gap is real. **A booking at three in the morning is
+accepted** although every location opens at 08:00 and closes at 20:00: we tried it and it inserted.
+The same is true of a booking on an inactive space. The seed never produces either, which is why the
+invariant reads zero, so what that line proves is that our data obeys the rule, not that the database
+enforces it. Enforcing opening hours needs the location's row, which a CHECK cannot see, so it would
+be a trigger like the credit one.
+
+### Why Q3's index barely changes the clock and we kept it anyway
+
+> "Pages fall from 2,929 to 108 and the time only goes from 3.801 to 3.309 milliseconds. The table is
+> 10 megabytes and the cache is 128, so the pages it saves were almost free to read. We kept it for
+> the pages, because that is the number that still means something when the table outgrows memory."
+
+If she pushes: the same reasoning is why we did not keep the Q4 index. There the index was 5,392 kB
+on a 10 MB table and the planner refused it over the whole period, so we paid pages for nothing.
+
+### Why the planner picks the slower index for Q1
+
+> "It compares two cost estimates, 5.48 against 8.30, and takes the cheaper. The cheaper one is the
+> covering index, which estimates 84 rows and actually reads 225. The GiST estimates one row and reads
+> one. The estimate that is exactly right is the one it rejects."
+
+And the condition: it only makes that choice after `ANALYZE`. On a database seeded but never analyzed
+it picks the GiST and is accidentally right. Autovacuum analyzes the table on its own, so the slower
+choice is what production settles on. Measured: 1.309 to 1.358 ms with the covering index, 0.175 to
+0.180 ms without it, same session, same cache.
+
+### The exception to third normal form, and how we catch it drifting
+
+> "`company.credit_balance` is stored although the ledger could compute it, because a CHECK can only
+> see one row and the rule is that it never goes below zero. A trigger writes it in the same
+> transaction as the ledger row, and one query sums the ledger against the stored balance for all 300
+> companies. It returns nothing."
+
+The honest part: the schema does not force a company to start at zero. Insert one with a balance and
+no ledger rows and the reconciliation query never comes back empty again. A `BEFORE INSERT` trigger
+forcing zero would close it, and it is not written yet.
+
+### If she asks which of us wrote what
+
+> "We split the writing and then read each other's. The marks are for the team's work, so we each
+> answer for all of it."
+
+Do not name who wrote which file unless she asks directly. If she does, answer plainly and then say
+what you checked in the other's part, because that is the part she is testing.

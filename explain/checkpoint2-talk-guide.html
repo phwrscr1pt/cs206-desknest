@@ -178,16 +178,16 @@
   <h3>Index (EXPLAIN ANALYZE ก่อน/หลัง)</h3>
   <table>
     <tr><th>Query</th><th>ทำอะไร</th><th>ผล</th></tr>
-    <tr><td>Q3 utilisation</td><td>covering + partial index</td><td>pages <b>2,924 → 90</b>, Index Only Scan, Heap Fetches 0</td></tr>
-    <tr><td>Q6 low credits</td><td>partial index</td><td><b>4.438 → 1.429 ms</b></td></tr>
-    <tr><td>Q1 free rooms</td><td>ไม่เพิ่ม index</td><td>ใช้ GiST ของ EXCLUDE อยู่แล้ว · <b>1.359 ms</b></td></tr>
+    <tr><td>Q3 utilisation</td><td>covering + partial index</td><td>pages <b>2,929 → 108</b>, Index Only Scan, Heap Fetches 0</td></tr>
+    <tr><td>Q6 low credits</td><td>partial index</td><td><b>5.366 → 1.593 ms</b></td></tr>
+    <tr><td>Q1 free rooms</td><td>ไม่เพิ่ม index</td><td>ไม่เพิ่มของใหม่ แต่ planner ไปหยิบ covering index ของ Q3 · <b>1.473 ms</b> ส่วน GiST ของ EXCLUDE ทำได้ <b>0.158 ms</b></td></tr>
     <tr><td>Q4 no-shows</td><td>วัดแล้วไม่เก็บ</td><td>index <b>5,392 kB</b> บนตาราง 10 MB · planner ไม่ใช้เมื่อถามทั้งช่วงเวลา</td></tr>
   </table>
   <details><summary>ถ้าถาม: “How do you know your answers are right?”</summary>
     <p class="say">Each check gets the same number in a different way. That is how we found two mistakes. Q6 mixed two dates, so it showed companies that were not really low on credits. Q3 started from bookings, so a room with no bookings disappeared. It should show 0%.</p><p class="tr">ทุก query มีตัวตรวจที่ได้ตัวเลขเดียวกันด้วยวิธีอื่น · ผิดข้อแรก Q6: เอายอดจาก ledger ทั้งหมด (รวมการจองหลังวัน as-of) ไปหารด้วยอัตราใช้จ่ายถึงวัน as-of จึงบอกว่าบริษัทใกล้หมดเครดิตทั้งที่ยังไม่หมด · ผิดข้อสอง Q3: เริ่มที่ FROM booking ห้องที่ไม่มีใครจองในสัปดาห์นั้นจึงหายไป แทนที่จะขึ้น 0%</p>
   </details>
   <details><summary>ถ้าถาม: “Q3's time barely changed. Why keep the index?”</summary>
-    <p class="say">Our whole database fits in memory, so reading pages is almost free. That is why the time hardly changed. But the pages read went from 2,924 to 90. That number matters when the table gets bigger than memory.</p><p class="tr">ทั้ง database อยู่ใน cache 128 MB หมดแล้ว page ที่ index ช่วยประหยัดจึงอ่านได้แทบฟรีอยู่แล้ว เวลาเลยแทบไม่ลด · แต่จำนวน page ที่ต้องแตะลดจาก 2,924 เหลือ 90 ซึ่งเป็นตัวเลขที่ยังมีความหมายเมื่อตารางโตจนใส่ cache ไม่หมด</p>
+    <p class="say">Our whole database fits in memory, so reading pages is almost free. That is why the time hardly changed. But the pages read went from 2,929 to 108. That number matters when the table gets bigger than memory.</p><p class="tr">ทั้ง database อยู่ใน cache 128 MB หมดแล้ว page ที่ index ช่วยประหยัดจึงอ่านได้แทบฟรีอยู่แล้ว เวลาเลยแทบไม่ลด · แต่จำนวน page ที่ต้องแตะลดจาก 2,929 เหลือ 108 ซึ่งเป็นตัวเลขที่ยังมีความหมายเมื่อตารางโตจนใส่ cache ไม่หมด</p>
   </details>
   <details><summary>ถ้าขอ live demo: ใช้ query ไหน</summary>
     <p class="th">Q1 (ห้องว่าง BKK Sukhumvit, 17 ธ.ค. 10:00–12:00) ตามด้วย check “free rooms whose booking touches the range at an endpoint” ซึ่งแสดงว่า booking ที่ชนกันแค่ที่ขอบเวลาไม่นับว่าซ้อน · หรือ Q5 รายได้: BCN 154,863 USD · SG 140,791 · BKK 131,181</p>
@@ -229,7 +229,7 @@
   <p class="say">Our first decision: keep everything in Postgres. That includes the door and Wi-Fi events and the reports. We compared it with Redis for free rooms and DuckDB for event reports. We write less than 10 rows a second. We add about 2 GB a year. One server can handle about 100 times more.</p><p class="tr">ADR-1 เก็บทุกอย่างใน Postgres รวม event ประตู/Wi-Fi และรายงาน · เทียบกับ Redis (เก็บสถานะห้องว่าง) และ DuckDB (วิเคราะห์ event) · peak เขียนไม่ถึง 10 ครั้งต่อวินาที ข้อมูลราว 2 GB ต่อปี ต่ำกว่าที่เซิร์ฟเวอร์เดียวรับไหวราว 100 เท่า (สไลด์ S10: “หลักพันครั้งต่อวินาที”, “หลายร้อย GB”)</p>
   <h3>ทำไมไม่เลือกอีกสองทาง</h3>
   <ul>
-    <li><b>Redis</b>: Q1 ต้องแม่นแบบ real time ถ้าใช้ cache อาจตอบว่า “ว่าง” ทั้งที่ EXCLUDE บอกว่าไม่ว่าง และที่โหลดออกแบบไว้ Q1 ใช้แค่ ≈ <b>14 ms ต่อวินาที</b> (10 × 1.359 ms) แทบไม่มีโหลดให้ย้าย</li>
+    <li><b>Redis</b>: Q1 ต้องแม่นแบบ real time ถ้าใช้ cache อาจตอบว่า “ว่าง” ทั้งที่ EXCLUDE บอกว่าไม่ว่าง และที่โหลดออกแบบไว้ Q1 ใช้แค่ ≈ <b>15 ms ต่อวินาที</b> (10 × 1.473 ms) แทบไม่มีโหลดให้ย้าย</li>
     <li><b>DuckDB</b>: ต้องมีระบบที่สองพร้อม job ก๊อปข้อมูลทุกคืน และ Q4 ต้อง join booking กับ event จึงต้องก๊อป <code>booking</code> ไปด้วย กลายเป็นความจริงสองชุดของตารางที่ critical write พึ่งพา · <b>ความสดไม่ใช่เหตุผล</b> เพราะ D1 ยอมให้รายงานช้าได้ 24 ชม. ก๊อปทุกคืนก็พอ</li>
   </ul>
   <h3>ตัวเลขที่ต้องจำ</h3>
@@ -333,7 +333,7 @@
   <h2>ศัพท์ที่อาจโดนถาม (อธิบายสั้น ๆ)</h2>
   <dl class="gl">
     <dt>3NF</dt><dd>ทุกคอลัมน์ที่ไม่ใช่ key ขึ้นกับ key ทั้งก้อน และไม่ขึ้นกับคอลัมน์อื่นที่ไม่ใช่ key (“the key, the whole key, and nothing but the key”)</dd>
-    <dt>EXCLUDE constraint</dt><dd>กฎที่ห้ามมีสองแถวที่ “ชนกัน” ตามตัวดำเนินการที่กำหนด ของเราคือ space เดียวกัน (<code>=</code>) และช่วงเวลาทับกัน (<code>&amp;&amp;</code>) · มันสร้าง index ชนิด GiST ขึ้นมาเอง ซึ่ง Q1 ใช้ค้นห้องว่างได้เลย</dd>
+    <dt>EXCLUDE constraint</dt><dd>กฎที่ห้ามมีสองแถวที่ “ชนกัน” ตามตัวดำเนินการที่กำหนด ของเราคือ space เดียวกัน (<code>=</code>) และช่วงเวลาทับกัน (<code>&amp;&amp;</code>) · มันสร้าง index ชนิด GiST ขึ้นมาเอง ซึ่งตอบ Q1 ได้ใน 0.158 ms โดยไม่ต้องเพิ่ม index ใหม่ · แต่พอ ANALYZE แล้ว planner กลับไปหยิบ covering index ของ Q3 ซึ่งช้ากว่า (1.473 ms) เพราะมันประเมินราคาถูกกว่า</dd>
     <dt>ช่วงครึ่งเปิด <code>[)</code></dt><dd>รวมเวลาเริ่ม ไม่รวมเวลาจบ ดังนั้น 10–11 กับ 11–12 ไม่ทับกัน</dd>
     <dt>trigger</dt><dd>ฟังก์ชันที่ database รันเองทุกครั้งที่มี INSERT/UPDATE/DELETE · ของเรามีตัวปรับยอดเครดิต และตัวห้ามแก้หรือลบ ledger</dd>
     <dt>ledger (append-only)</dt><dd>สมุดบัญชีที่เพิ่มได้อย่างเดียว ห้ามแก้ห้ามลบ ถ้าจะคืนเครดิตก็เพิ่มแถว refund แทน</dd>
