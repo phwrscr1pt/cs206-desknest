@@ -263,7 +263,7 @@ Four things we had written were wrong, and we found each by checking rather than
   building. It is in none of our documents, so it came out.
 - An arithmetic slip: 128 MB of cache is 134,217,728 bytes, not 128,000,000.
 
-`D6-ai-log.md` has 13 entries against the 5 the brief asks for. Two models from a different family
+`D6-ai-log.md` has 14 entries against the 5 the brief asks for. Two models from a different family
 reviewed the ADR and found the transaction argument we had made that was simply false.
 
 *Source: D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md*

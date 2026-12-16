@@ -402,7 +402,7 @@ pres.addSection({ title: "Architecture" });
     T(s, h, { x: x + 0.8, y: y + 0.18, w: 4.9, h: 0.45, fontSize: 17, bold: true, color: C.background1 });
     T(s, t, { x: x + 0.8, y: y + 0.65, w: 4.9, h: 1.15, fontSize: 14, color: C.accent6, valign: "top" });
   });
-  T(s, "D6 AI log: 13 entries, 5 required. Two models from another family found a false argument in our ADR.",
+  T(s, "D6 AI log: 14 entries, 5 required. Two models from another family found a false argument in our ADR.",
     { x: 0.6, y: 6.42, w: 11.5, h: 0.4, fontSize: 14, color: C.accent2 });
   source(s, "D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md", true);
 }
