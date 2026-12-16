@@ -39,7 +39,11 @@ Each one has a written definition, because most of them have more than one reaso
 "Never checked in" means a confirmed, finished booking with no door or Wi-Fi event by that member
 at that location from 15 minutes before the start to the end.
 
-*Source: D1 section 4*
+Every "who" in that column is also a database role. Row-level security shows each one only its own
+rows: a location manager sees one location, a member their own bookings, and finance no personal
+data. 44 tests check it.
+
+*Source: D1 section 4, D2_schema/D2-access.md*
 
 ---
 
@@ -234,6 +238,9 @@ table the critical write depends on.
 The second decision is the twist: amenities live in link tables, not JSONB, because Q7 groups by
 them and a foreign key is what keeps the names from drifting.
 
+Recovery: RPO 1 minute and RTO 4 hours, by point-in-time recovery, because the credit balance must
+match its ledger, so every table has to come back to the same instant.
+
 We name when to revisit: `access_event` past 100 MB, writes past 1,000 a second, a report over 10
 seconds.
 
@@ -256,7 +263,7 @@ Four things we had written were wrong, and we found each by checking rather than
   building. It is in none of our documents, so it came out.
 - An arithmetic slip: 128 MB of cache is 134,217,728 bytes, not 128,000,000.
 
-`D6-ai-log.md` has 9 entries against the 5 the brief asks for. Two models from a different family
+`D6-ai-log.md` has 10 entries against the 5 the brief asks for. Two models from a different family
 reviewed the ADR and found the transaction argument we had made that was simply false.
 
 *Source: D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md*
