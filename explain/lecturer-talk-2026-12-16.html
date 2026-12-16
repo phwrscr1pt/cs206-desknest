@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskNest · คุยกับอาจารย์ วันพุธ 16 ธ.ค.</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e1da;
+    --card: #ffffff; --say: #eef4ff; --say-line: #3b6fd8; --warn: #fff4e5; --warn-line: #d9822b;
+    --ok: #1f8a4c; --todo: #b5651d; --chip: #f1efe9; --code: #f3f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618; --fg: #ececee; --muted: #9a9aa2; --line: #2e2e33;
+      --card: #1f1f23; --say: #1c2638; --say-line: #6c9cff; --warn: #33261a; --warn-line: #e39b4f;
+      --ok: #4cc785; --todo: #e3a15c; --chip: #2a2a2f; --code: #2a2a2f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, "Sukhumvit Set", Thonburi, "Noto Sans Thai", system-ui, sans-serif; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+    display: flex; gap: .4rem; overflow-x: auto; padding: .55rem 1rem; }
+  nav a { flex: none; text-decoration: none; color: var(--fg); background: var(--chip);
+    padding: .25rem .7rem; border-radius: 999px; font-size: .9rem; font-weight: 600; }
+  main { max-width: 860px; margin: 0 auto; padding: 1rem 1rem 4rem; }
+  h1 { font-size: 1.45rem; margin: .6rem 0 .2rem; }
+  h2 { font-size: 1.25rem; margin: 0 0 .4rem; scroll-margin-top: 3.5rem; }
+  h3 { font-size: .95rem; margin: 1rem 0 .35rem; color: var(--muted); }
+  .sub { color: var(--muted); margin: 0 0 1rem; font-size: .92rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; }
+  .say { background: var(--say); border-left: 4px solid var(--say-line); border-radius: 8px;
+    padding: .6rem .8rem; margin: .5rem 0; font-size: 1.02rem; }
+  .say::before { content: "🗣 "; }
+  .tr { background: var(--chip); border-radius: 8px; padding: .45rem .7rem; margin: -.2rem 0 .6rem; font-size: .93rem; }
+  .tr::before { content: "แปลและอธิบาย · "; color: var(--muted); font-weight: 600; }
+  .th { color: var(--muted); font-size: .9rem; margin: .15rem 0 .5rem; }
+  .warn { background: var(--warn); border-left: 4px solid var(--warn-line); border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; }
+  .nums { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
+  .nums span { background: var(--chip); border-radius: 8px; padding: .2rem .55rem; font-size: .9rem; }
+  .nums b { font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .4rem 0; }
+  th, td { text-align: left; padding: .35rem .45rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .todo { color: var(--todo); font-weight: 700; }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: .45rem .7rem; margin: .45rem 0; }
+  details[open] { padding-bottom: .7rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  summary::marker { color: var(--muted); }
+  code, pre { background: var(--code); border-radius: 5px; font-size: .88em; }
+  code { padding: .05rem .3rem; }
+  pre { padding: .6rem .8rem; overflow-x: auto; line-height: 1.45; }
+  ol, ul { margin: .3rem 0; padding-left: 1.3rem; }
+  li { margin: .2rem 0; }
+  .src { color: var(--muted); font-size: .8rem; }
+  @media print { nav { display: none; } section { break-inside: avoid; } details { border: none; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#status">สถานะ</a><a href="#open">เปิด</a><a href="#ask">ถามอาจารย์</a><a href="#pattern">ที่อาจารย์ถามทุกทีม</a><a href="#access">สิทธิ์ (ใหม่)</a><a href="#ours">เรื่องของเรา</a><a href="#admit">ยอมรับเอง</a><a href="#note">จดกลับมา</a>
+</nav>
+<main>
+<h1>DeskNest · คุยกับอาจารย์ วันพุธ 16 ธ.ค. (S13)</h1>
+<p class="sub">ทีมเราไม่อยู่ในเสียงอัดของ Checkpoint 1 และ 2 เลย feedback จึงต้องถามตรง ๆ วันนี้ · ส่งงานพฤหัส 17 ธ.ค. <b>17:00</b> · defence ศุกร์ 18 ธ.ค. · กรอบฟ้า 🗣 = ประโยคที่พูดได้เลย · ตัวเลข ณ repo วันที่ 16 ธ.ค. ช่วงสาย · รายละเอียด D1–D5 ทีละข้ออยู่ใน <code>checkpoint2-talk-guide.html</code> และคำตอบเรื่องงานหลัง 15 ธ.ค. อยู่ใน <code>D7_slides/defence-notes.md</code></p>
+
+<section id="status">
+  <h2>สถานะตอนนี้</h2>
+  <table>
+    <tr><th>Deliverable</th><th>สถานะ</th><th>ยังขาด</th></tr>
+    <tr><td>D1 Requirements</td><td class="ok">เขียนครบ</td><td>สมมติฐาน 5 ข้อยังไม่มีใครยืนยัน (ถามวันนี้)</td></tr>
+    <tr><td>D2 Schema</td><td class="ok">เสร็จ · rule tests 24 PASS</td><td>—</td></tr>
+    <tr><td>สิทธิ์ (role + RLS)</td><td class="ok">ใหม่วันนี้ · 44 tests PASS</td><td>—</td></tr>
+    <tr><td>D3 Data + queries</td><td class="ok">เสร็จ · 7 invariants = 0</td><td>—</td></tr>
+    <tr><td>D4 Critical write</td><td class="ok">เสร็จ · 6 tests</td><td>—</td></tr>
+    <tr><td>D5 ADR</td><td class="ok">ตัดเหลือ 2 หน้าแล้ว</td><td>ยังไม่ได้แลกกับทีมอื่น · ประโยคเหตุผล RTO ยังไม่ได้ยืนยัน</td></tr>
+    <tr><td>D6 AI log</td><td class="ok">10 entries</td><td>entry 1 รอ feedback ของ Checkpoint 1</td></tr>
+    <tr><td>D7 Slides</td><td class="todo">เนื้อหา 12 สไลด์ (markdown)</td><td>ยังไม่มีไฟล์สไลด์จริง</td></tr>
+  </table>
+  <p class="src">ที่มา: README.md, D2_schema/D2-access.md, D5_adr/D5-adr.md, D6_ai_log/D6-ai-log.md</p>
+</section>
+
+<section id="open">
+  <h2>เปิดบทสนทนา (30 วินาที)</h2>
+  <p class="say">We're DeskNest, Case 7. Co-working in Bangkok, Singapore and Barcelona. People rent desks and rooms by the hour. Companies buy credits, and doors and Wi-Fi log every entry. D1 to D4 are done and tested. Today we added roles and row-level security. Our ADR is now two pages. We'd like your feedback on Checkpoints 1 and 2, and we have three short questions.</p>
+  <p class="tr">DeskNest เคส 7: co-working 3 เมือง เช่ารายชั่วโมง มีเครดิตของบริษัท และ log ประตู/Wi-Fi · D1–D4 เสร็จและทดสอบแล้ว · วันนี้เพิ่ม role กับ RLS แล้ว · ADR เหลือ 2 หน้าแล้ว · ขอ feedback ของ Checkpoint 1–2 และมีคำถามสั้น ๆ 3 ข้อ</p>
+</section>
+
+<section id="ask">
+  <h2>ถามอาจารย์ (เรียงตามความสำคัญ)</h2>
+  <ol>
+    <li><p class="say">What did you think of our requirements, our schema and our ADR?</p>
+      <p class="tr">ขอ feedback ของ D1, D2, D5 · คำตอบนี้ไปลง D6 entry 1 และ <code>S12-workshop.md</code> ข้อ 4.3</p></li>
+    <li><p class="say">Is it OK that every desk is its own space with capacity one, and a hot-desk booking picks any free desk?</p>
+      <p class="tr">สมมติฐานข้อ 1 · <b>ถ้าอาจารย์ไม่เห็นด้วย schema ต้องแก้</b> และกฎกันจองซ้อนแบบเดิมใช้ไม่ได้</p></li>
+    <li><p class="say">We count revenue where the money is received. Credits spent at another location don't move revenue. Is that OK?</p>
+      <p class="tr">สมมติฐานข้อ 3 · ถ้าอาจารย์อยากนับตามสาขาที่ใช้ credit จริง Q5 ต้องเขียนใหม่</p></li>
+    <li><p class="say">We have one role per user type, with row-level security, so each one sees only its own rows. Is that the level you expect?</p>
+      <p class="tr">ยืนยันว่างานสิทธิ์ที่ทำวันนี้ลึกพอหรือยัง (รายละเอียดอยู่ในหัวข้อ “สิทธิ์”)</p></li>
+    <li><p class="say">Can we submit the GitHub link? And should the slides be a PDF?</p>
+      <p class="tr">ถามเฉพาะถ้ามีเวลา · ส่งเป็นลิงก์ repo ได้ไหม และสไลด์ต้องเป็นไฟล์แบบไหน</p></li>
+  </ol>
+  <details><summary>ถ้ามีเวลาอีก: เรื่องประตูตอน database ล่ม</summary>
+    <p class="say">If the database is down, can we assume the doors and Wi-Fi save their events and send them later?</p>
+    <p class="tr">ADR ใช้ข้อนี้เป็นฐานของประโยค “doors keep working” และเรื่อง RPO ของ event</p>
+  </details>
+</section>
+
+<section id="pattern">
+  <h2>สิ่งที่อาจารย์ถามแทบทุกทีม</h2>
+  <p class="th">จากเสียงอัดคาบ 11–12 ทีม case 1, 2, 3, 8 (ยังไม่ผ่าน coverage gate คำพูดอ้างตามที่ได้ยิน) · ที่มา: CS206-Databases <code>notes/checkpoint-consultations.md</code></p>
+
+  <details open><summary>“What is third normal form?” — ถาม 3 ทีม และเรียกว่า “weak spot” ทุกทีมที่ตอบวน</summary>
+    <p class="say">Every non-key column depends on the key, the whole key, and nothing but the key. We're in 3NF with one exception on purpose: the company's credit balance.</p>
+    <p class="tr">ทุกคอลัมน์ที่ไม่ใช่ key ขึ้นกับ key ทั้งก้อน และไม่ขึ้นกับคอลัมน์อื่นที่ไม่ใช่ key · ของเราอยู่ใน 3NF ยกเว้นยอดเครดิตบริษัทที่ตั้งใจเก็บ · <b>ตอบให้จบในประโยคเดียว อย่าอธิบายวน</b> · อาจารย์บอกว่าจะถามซ้ำตอนสอบ และคะแนนแยกรายคน</p>
+  </details>
+
+  <details><summary>“Why did you break normal form?”</summary>
+    <p class="say">The credit balance needs one row to put a CHECK on and to lock, so two bookings at once queue on it. A trigger keeps it equal to the ledger, in the same transaction. A reconciliation query finds no differences.</p>
+    <p class="tr">CHECK มองได้แถวเดียว จึงต้องมีแถวเดียวไว้ตรวจและล็อก · trigger ปรับยอดใน transaction เดียวกับแถว ledger · query กระทบยอดได้ 0 แถว · ที่ยอมให้มีอีกจุด: <code>location.currency_code</code> ขึ้นกับประเทศ แต่มีแค่ 3 สาขา แยกตารางไปก็เพิ่ม join โดยไม่ลดความเสี่ยง</p>
+    <p class="src">ที่มา: D2_schema/D2-normal-form.md</p>
+  </details>
+
+  <details><summary>“Why this data type?” — ถามเกือบทุกทีม</summary>
+    <p class="say">Times are timestamptz because we have three time zones. Money is numeric, never float. Credits are whole numbers, so int. Country and currency codes are fixed-length ISO codes, so char. Tables that grow without end, like booking, the ledger and the door events, use bigint IDs.</p>
+    <p class="tr">เวลา = timestamptz (3 time zone) · เงิน = numeric ไม่ใช้ float · เครดิต = int · รหัสประเทศ/สกุลเงินยาวตายตัว = char(2)/char(3) · ตารางที่โตไม่หยุด (booking, ledger, payment, access_event) ใช้ id แบบ bigint · ชื่อและอีเมลใช้ text เพราะไม่มีกฎความยาวที่ต้องบังคับ</p>
+    <p class="src">ที่มา: D2_schema/D2-schema.sql</p>
+  </details>
+
+  <details><summary>“RPO and RTO? Why is that OK for your business?” — อาจารย์ขอ “one sentence”</summary>
+    <p class="say">We can lose at most one minute and must be back within four hours. One minute, because the credit balance must match the ledger, so every table must come back to the same moment. That needs point-in-time recovery. Four hours is OK because nobody is at risk while a desk booking waits, unlike a clinic.</p>
+    <p class="tr">RPO 1 นาที / RTO 4 ชม. · ต้องใช้ PITR (backup ฐาน + WAL) · ตอนนี้แพ็กเกจมี backup วันละครั้ง ตามจริงเสียได้ถึง 24 ชม. ทีมตัดสินใจซื้อ PITR ก่อนรับลูกค้าจริง</p>
+    <div class="warn">ประโยค “Four hours is OK because…” Claude เป็นคนร่าง และอยู่ใน D5 ฉบับ 2 หน้าแล้ว แต่ทีมยังไม่ได้ยืนยัน</div>
+    <p class="src">ที่มา: D5_adr/D5-adr.md (Decision, Consequences)</p>
+  </details>
+
+  <details><summary>“How did you measure that?”</summary>
+    <div class="nums"><span>write <b>&lt; 10 / s</b></span><span>Q1 ที่โหลดออกแบบ ≈ <b>15 ms ต่อวินาที</b> (10 × 1.473 ms อนุมาน ไม่ใช่ load test)</span><span>1 ปี: <b>0.55 GB</b> วัดจริง · <b>2.2 GB</b> ตามสูตร workshop</span></div>
+    <p class="say">Our writes are under ten a second. One server handles thousands. A year of data is about half a gigabyte, measured from our real row sizes.</p>
+    <p class="src">ที่มา: D5_adr/D5-adr.md, table-sizes.out.txt, D3-performance.md</p>
+  </details>
+
+  <details><summary>“Did you check your generated data?” — อาจารย์บอกว่า bug ตอนสอบ “could cost you points”</summary>
+    <p class="say">Seven invariant checks must read zero, and they do. Every one of the eight questions has a second query that checks it. That found two of our own wrong answers, and two bugs in the seed.</p>
+    <p class="tr">คำตอบผิดที่ตัวตรวจจับได้: Q6 ใช้วันที่ปนกัน, Q3 ห้องที่ไม่มีคนจองหายไปจากผล · bug ใน seed: <code>::int</code> ปัดเศษแทนตัดทิ้ง และ seed ต่างกันตาม time zone ของ session (D6 entries 5, 9)</p>
+  </details>
+
+  <details><summary>“Write a simple query” — ฝึกก่อน</summary>
+    <p class="say">Let me think out loud. I need bookings, joined to space, then to location, and I count them per location.</p>
+    <pre>SELECT l.name, count(*) AS bookings
+FROM booking b
+JOIN space s    ON s.space_id = b.space_id
+JOIN location l ON l.location_id = s.location_id
+WHERE b.status = 'confirmed'
+GROUP BY l.name
+ORDER BY bookings DESC;</pre>
+    <p class="tr">พูดขั้นตอนออกมาก่อนเขียน ติดตรงไหนให้พูดว่ากำลังคิดอะไร อย่าเงียบ · ฝึกเพิ่ม: <code>D1-D2-explained.html</code> ส่วน “เขียนสด”</p>
+  </details>
+</section>
+
+<section id="access">
+  <h2>สิทธิ์: ใครเห็นอะไร (ทำเสร็จวันนี้)</h2>
+  <p class="say">Each user type has its own role: member, company admin, location manager, finance, and the door system. Row-level security is on ten tables. A member sees only their own bookings. A manager sees only their location, and names but not emails. Finance sees the money but not the member table. The door system can only insert events. The app never connects as the owner, because the owner skips row-level security. Forty-four tests pass.</p>
+  <p class="tr">role 1 ตัวต่อผู้ใช้ 1 กลุ่ม (5 role) · เปิด RLS 10 ตาราง · สมาชิกเห็นเฉพาะของตัวเอง · manager เห็นเฉพาะสาขาตัวเอง เห็นชื่อแต่ไม่เห็นอีเมล · finance เห็นเรื่องเงินแต่อ่านตาราง member ไม่ได้ · ระบบประตูเขียน event ได้อย่างเดียว · แอปไม่ login ด้วย owner เพราะ owner ข้าม RLS</p>
+  <table>
+    <tr><th>Role</th><th>เห็น</th><th>ห้าม</th></tr>
+    <tr><td>member</td><td>booking ของตัวเอง · ห้องว่างผ่าน view <code>space_busy</code> (รู้ว่าไม่ว่าง ไม่รู้ว่าใครจอง)</td><td>INSERT booking/ledger ตรง ๆ (จองผ่าน <code>book_space()</code>)</td></tr>
+    <tr><td>company admin</td><td>บริษัทตัวเอง: ยอด, ledger, พนักงาน</td><td>เติม credit เอง</td></tr>
+    <tr><td>manager</td><td>booking + event ของสาขาตัวเอง · ชื่อสมาชิกที่เคยจองที่นี่</td><td>สาขาอื่น · อีเมล · เรื่องเงิน</td></tr>
+    <tr><td>finance</td><td>payment, booking, ledger ทุกสาขา</td><td>ตาราง member</td></tr>
+    <tr><td>door</td><td>ไม่เห็นอะไรเลย</td><td>SELECT ทุกตาราง</td></tr>
+  </table>
+  <div class="nums"><span>manager สาขา 1: <b>15,262</b> booking</span><span>manager สาขา 2: <b>15,399</b></span><span>ไม่ล็อกอิน: <b>0</b></span><span>ยกเลิก booking ของคนอื่น: <b>0</b> แถว</span></div>
+
+  <details><summary>ถ้าถาม: “What's the difference between GRANT and a policy?”</summary>
+    <p class="say">GRANT decides which tables and columns a role can use. A policy decides which rows it sees inside them. For example, a manager is granted the name column but not the email, and the policy keeps only members who booked at their location.</p>
+  </details>
+  <details><summary>ถ้าถาม: “How does a member find a free room if they can't see other bookings?”</summary>
+    <p class="say">Through a view that shows only the space and the times, not who booked. The view reads the table with its owner's rights, so it sees every booking. The member still sees only their own rows in the booking table.</p>
+  </details>
+  <details><summary>ถ้าถาม: “Can a member give themselves credits?”</summary>
+    <p class="say">No. No role can insert a ledger row. A booking goes through one function. It takes the member from the login and the price from the space row, never from the request.</p>
+    <p class="tr"><code>book_space()</code> คือคำสั่งเดียวกับ D4 ที่ห่อเป็นฟังก์ชัน SECURITY DEFINER · ทดสอบแล้วว่าตัด −16 credits (8/ชม. × 2 ชม.) และถ้าจองซ้อน EXCLUDE ยังกันได้</p>
+  </details>
+  <div class="warn">ข้อจำกัดที่ต้องพูดเอง: database เชื่อ member id ที่ server ตั้ง ถ้า server โดนเจาะ ผู้โจมตีอ้างเป็นใครก็ได้ ต้องใช้ login token ที่มีลายเซ็นถึงจะแยกกันได้จริง · ยกเลิก booking แล้วยังไม่คืน credit</div>
+  <p class="src">ที่มา: D2_schema/D2-access.sql, D2-access.md, work/access-tests.out.txt</p>
+</section>
+
+<section id="ours">
+  <h2>เรื่องของเราที่อาจโดนถาม</h2>
+  <details open><summary>Index: Q3 ช่วย แต่ทำให้ Q1 ช้าลง (จุดเด่น: Performance มี 10 คะแนน “trade-offs mentioned”)</summary>
+    <p class="say">Our Q3 index cut pages read from 2,929 to 108. But we measured that it makes Q1 slower, from 0.158 to 1.473 milliseconds. The planner estimates 84 rows where the real number is 225, so it picks the wrong index. We keep it, and we wrote the trade-off down.</p>
+    <p class="tr">index ของ Q3 ลด page จาก 2,929 เหลือ 108 · แต่ planner ไปหยิบมันใช้กับ Q1 แทน GiST ทำให้ Q1 ช้าลงจาก 0.158 เป็น 1.473 ms เพราะประเมินแถวผิด (84 กับของจริง 225) · เกิดหลัง ANALYZE ซึ่ง production ก็จะเป็นแบบนั้น</p>
+  </details>
+  <details><summary>Index ที่วัดแล้วไม่เก็บ (Q4)</summary>
+    <p class="say">The Q4 index was half the size of its table. Over the whole period the planner did not use it. For one week it went from 11 to 4 milliseconds. We will measure it again when the table passes 100 megabytes.</p>
+    <p class="tr">index 5.4 MB บนตาราง 10 MB · ถามทั้งช่วง planner ไม่ใช้ · ถามสัปดาห์เดียว 11.4 → 4.0 ms</p>
+  </details>
+  <details><summary>Critical write (D4)</summary>
+    <p class="say">One statement inserts the booking and the debit together. EXCLUDE stops double booking, and a CHECK stops negative credits. We tested it with two sessions at once. About one attempt in 200 hits a deadlock, so the app retries.</p>
+    <p class="tr">deadlock 29 ครั้งใน 5,311 ครั้ง</p>
+  </details>
+  <details><summary>ทำไม Postgres อย่างเดียว / ทำไมไม่ใช้ JSONB</summary>
+    <p class="say">Our writes are under ten a second, and one server handles thousands. Redis could say a room is free when it is not. DuckDB would need a second copy of the booking table. For amenities, a JSONB typo becomes a new amenity, so we use link tables with a foreign key.</p>
+  </details>
+  <p class="src">ที่มา: D3_data_queries/D3-performance.md, D4_critical_write/D4-critical-write.md, D5_adr/D5-adr.md</p>
+</section>
+
+<section id="admit">
+  <h2>ยอมรับเองก่อนโดนถาม</h2>
+  <ul>
+    <li><b>booking ตอนตี 3 ใส่ได้</b> แม้สาขาเปิด 08:00–20:00 · <code>checks.sql</code> พิสูจน์แค่ว่าข้อมูลเราไม่ผิดกฎ ไม่ได้แปลว่า database บังคับกฎนี้ (เพื่อนเจอแล้ว อยู่ใน <code>defence-notes.md</code>)</li>
+    <li>schema ยังเป็นไฟล์เดียว ไม่ได้แยกเป็นไฟล์ migration เรียงเลขแบบสไลด์คาบ 12</li>
+    <li>ยังไม่ได้แลก ADR กับทีมอื่น</li>
+    <li>ชื่อ amenity แยกตัวพิมพ์เล็ก-ใหญ่: ใส่ 'projector' กับ 'Projector' ได้ทั้งคู่ (to-do: unique index บน <code>lower(name)</code>)</li>
+  </ul>
+  <p class="say">We have not measured that yet. We would measure it like this: …</p>
+  <p class="tr">ถ้าโดนถามสิ่งที่ไม่มีในหน้านี้ อย่าเดาตัวเลข ให้บอกว่าจะวัดยังไง</p>
+</section>
+
+<section id="note">
+  <h2>จดกลับมา</h2>
+  <ul>
+    <li>feedback ของ D1/D2/ADR → D6 entry 1 และ <code>S12-workshop.md</code> ข้อ 4.3</li>
+    <li>สมมติฐานข้อ 1 และ 3: ใช่ / ไม่ใช่ / ให้แก้ยังไง → D1 §7</li>
+    <li>ระดับของงานสิทธิ์พอไหม</li>
+    <li>รูปแบบการส่ง: ลิงก์ GitHub? สไลด์ต้องเป็น PDF?</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
