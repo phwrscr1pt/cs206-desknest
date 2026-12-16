@@ -74,11 +74,29 @@ covering index in place the planner prefers that instead, and the query gets slo
 
 Both rows come from the same session and the same cache, with `ANALYZE` first and only the index
 dropped between them, which is the only pair in `explain.sql` that changes one thing and nothing
-else. Four repeats on each side gave 1.28 to 1.39 ms and 0.16 to 0.17 ms.
+else. Repeated on a second database built the same way: 1.309, 1.317, 1.337, 1.351, 1.358 ms with
+the covering index against 0.175, 0.175, 0.180, 0.180 ms without it, discarding the first run on
+each side because it pays for a cold index.
 
 The reason is the middle column. The GiST index holds the time range, so the overlap test happens
 inside the index and it returns the one booking that collides. `(space_id, starts_at)` cannot test an
 overlap, so it returns all 225 confirmed bookings of that space and the anti-join throws them away.
+
+Two things are worth saying about why the planner picks the slower one, because both are visible in
+`EXPLAIN` with costs on:
+
+    Index Only Scan using booking_space_time_confirmed   (cost=0.41..5.48 rows=84)   actual rows=225
+    Index Scan using booking_no_overlap                  (cost=0.29..8.30 rows=1)    actual rows=1
+
+It compares 5.48 against 8.30 and takes the cheaper estimate. The GiST's estimate of one row is
+exactly right; the covering index's estimate of 84 is under the real 225 by a factor of nearly three,
+and it is the wrong one that wins.
+
+And it only makes that choice once the table has statistics. On a database seeded but never analyzed
+the planner picks the GiST and happens to be right, at 0.171 to 0.180 ms. `ANALYZE` is what moves it
+to the covering index and to 1.3 ms. That matters because autovacuum will analyze the table on its
+own, so this is the choice the database will settle on in production rather than an artefact of our
+test.
 
 We keep Q3's index, and the trade belongs in writing rather than hidden: it costs Q1 about 1.3 ms
 and saves Q3 2,821 page reads. Time is the cheap thing here, because the table is in cache; pages

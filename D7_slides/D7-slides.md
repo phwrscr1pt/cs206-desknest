@@ -202,9 +202,15 @@ table stops fitting.
 
 Q1 needed no index at all, and measuring that turned up something we had not expected. The GiST
 index the exclusion constraint builds to stop double bookings answers the free-room search in
-0.158 ms. Q3's covering index makes it **eight times slower**, 1.473 ms, because `(space_id,
+0.158 ms. Q3's covering index makes it **about eight times slower**, 1.473 ms, because `(space_id,
 starts_at)` cannot test an overlap: it reads all 225 confirmed bookings of a space where the GiST
-reads the one that collides. We keep Q3's index and say the trade out loud.
+reads the one that collides.
+
+The planner prefers it anyway, and the costs say why: 5.48 for 84 estimated rows against 8.30 for
+1, where the GiST's estimate of 1 is exact and the covering index's 84 is a third of the real 225.
+It only makes that choice once the table is analyzed, which is the state production will be in.
+
+We keep Q3's index and say the trade out loud.
 
 *Source: D3-performance.md*
 
