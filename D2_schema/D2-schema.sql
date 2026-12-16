@@ -5,6 +5,7 @@
 --   * a space is never double-booked            -> EXCLUDE constraint booking_no_overlap
 --   * company credits never go negative         -> CHECK (credit_balance >= 0) on company,
 --                                                  balance kept = SUM(ledger) by trigger credit_tx_apply
+--   * cancelling gives the credits back         -> trigger booking_cancel_refund, a full refund
 --   * amenities differ by location (the twist)  -> location_amenity and space_amenity
 --   * a booking lies inside its location's      -> trigger booking_fits_its_space, and
 --     opening hours, on an active space            location_hours_keep_bookings for the other side
@@ -206,6 +207,28 @@ END $$;
 
 CREATE TRIGGER credit_tx_append_only BEFORE UPDATE OR DELETE ON credit_transaction
     FOR EACH ROW EXECUTE FUNCTION credit_tx_append_only();
+
+-- Cancelling gives the credits back (16 Dec). When a confirmed booking becomes cancelled, its debit is
+-- refunded in full, in the same statement, the way book_space() charges it. seed.sql writes the same
+-- refunds and Q6 counts them; until now nothing in the database wrote one when a member cancelled.
+-- SECURITY DEFINER because the member who cancels may not write the ledger (D2-access.sql); search_path
+-- pinned as for book_space(). A booking paid by card has no debit, so nothing is written: the card
+-- refund belongs to the payment provider. At most one refund per booking (the partial UNIQUE above), so
+-- cancelling again after an owner re-confirmed it refunds nothing more; re-confirming does not charge again.
+CREATE FUNCTION booking_cancel_refund() RETURNS trigger LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+    INSERT INTO credit_transaction (company_id, booking_id, kind, delta)
+    SELECT d.company_id, d.booking_id, 'refund', -d.delta
+    FROM credit_transaction d
+    WHERE d.booking_id = NEW.booking_id AND d.kind = 'booking'
+      AND NOT EXISTS (SELECT 1 FROM credit_transaction r WHERE r.booking_id = NEW.booking_id AND r.kind = 'refund');
+    RETURN NULL;
+END $$;
+
+CREATE TRIGGER booking_cancel_refund AFTER UPDATE OF status ON booking
+    FOR EACH ROW WHEN (OLD.status = 'confirmed' AND NEW.status = 'cancelled')
+    EXECUTE FUNCTION booking_cancel_refund();
 
 -- =====================================================================  doors and Wi-Fi
 CREATE TABLE access_event (

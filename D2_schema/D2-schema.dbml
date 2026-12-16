@@ -132,7 +132,8 @@ Table booking {
 EXCLUDE USING gist (space_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE status = 'confirmed'
 (needs the btree_gist extension)
 Inside its location's opening hours, on one local day, on an active space: trigger booking_fits_its_space
-(and location_hours_keep_bookings when a location's hours change)'''
+(and location_hours_keep_bookings when a location's hours change)
+Cancelling refunds the credit debit in full: trigger booking_cancel_refund'''
 }
 
 Table credit_transaction {

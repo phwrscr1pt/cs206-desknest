@@ -217,4 +217,32 @@ DO $$ BEGIN
 EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'PASS 30: Projector after projector -> rejected (unique on lower(name))';
 END $$;
 
+\echo '--- cancelling gives the credits back'
+UPDATE booking SET status = 'cancelled' WHERE booking_id = 2;   -- booking 2 was charged 10 (test 13)
+DO $$ BEGIN
+  IF (SELECT count(*) FROM credit_transaction WHERE booking_id = 2 AND kind = 'refund' AND delta = 10) <> 1
+     OR (SELECT credit_balance FROM company WHERE company_id = 1) <> 15 THEN
+    RAISE EXCEPTION 'FAIL 31: no refund, or the wrong one';
+  END IF;
+  RAISE NOTICE 'PASS 31: cancelling booking 2 wrote one refund of 10, balance 5 -> 15';
+END $$;
+
+UPDATE booking SET status = 'confirmed' WHERE booking_id = 2;   -- only the owner can do this
+UPDATE booking SET status = 'cancelled' WHERE booking_id = 2;
+DO $$ BEGIN
+  IF (SELECT count(*) FROM credit_transaction WHERE booking_id = 2 AND kind = 'refund') <> 1
+     OR (SELECT credit_balance FROM company WHERE company_id = 1) <> 15 THEN
+    RAISE EXCEPTION 'FAIL 32: a booking was refunded twice';
+  END IF;
+  RAISE NOTICE 'PASS 32: re-confirmed and cancelled again -> still one refund, balance still 15';
+END $$;
+
+UPDATE booking SET status = 'cancelled' WHERE booking_id = 4;   -- never charged credits (paid by card)
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM credit_transaction WHERE booking_id = 4) THEN
+    RAISE EXCEPTION 'FAIL 33: a refund for a booking that was never charged';
+  END IF;
+  RAISE NOTICE 'PASS 33: cancelling booking 4, which had no debit -> no ledger row';
+END $$;
+
 \echo '--- all tests ran'

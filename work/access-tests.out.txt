@@ -1,4 +1,4 @@
--- Recorded 2026-12-16 10:09 +0700 on PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+-- Recorded 2026-12-16 14:31 +0700 on PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 -- Built with: psql -q -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f D3_data_queries/seed.sql -f D2_schema/D2-access.sql
 -- Then:      psql -q -v ON_ERROR_STOP=1 -f work/access-tests.sql
 
@@ -24,6 +24,7 @@ PASS B13: refused, conflicting key value violates exclusion constraint "booking_
 PASS B14: member 985 cancelling member 2958's booking changes 0 rows
 PASS B15: member 2958 cancelling their own future booking changes 1 row
 PASS B16: bringing the cancelled booking back changes 0 rows
+PASS B17: cancelling as the member wrote a refund of 16 credits, balance back to 1023
 --- C. A company admin (desknest_company_admin)
 PASS C1: sees 1 company, their own, balance 1023
 PASS C2: sees 162 ledger rows, their company's (owner counts 162)

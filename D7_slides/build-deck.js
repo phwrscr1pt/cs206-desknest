@@ -141,7 +141,7 @@ pres.addSection({ title: "Case and requirements" });
     border: { type: "solid", pt: 0.75, color: C.accent6 }, valign: "middle", margin: [0, 0.08, 0, 0.08], objectName: "questions" });
   card(s, 9.3, 1.45, 3.4, 2.25, "roles card");
   T(s, "Every “who” is a database role", { x: 9.5, y: 1.6, w: 3.0, h: 0.4, fontSize: 16, bold: true, color: C.text2 });
-  T(s, "Row-level security shows each one only its own rows: a manager one location, a member their own bookings. 44 tests.",
+  T(s, "Row-level security shows each one only its own rows: a manager one location, a member their own bookings. 45 tests.",
     { x: 9.5, y: 2.05, w: 3.0, h: 1.55, fontSize: 14, valign: "top" });
   card(s, 9.3, 3.9, 3.4, 2.7, "definition card");
   T(s, "Every question has a written definition", { x: 9.5, y: 4.05, w: 3.0, h: 0.6, fontSize: 16, bold: true, color: C.text2 });
@@ -402,7 +402,7 @@ pres.addSection({ title: "Architecture" });
     T(s, h, { x: x + 0.8, y: y + 0.18, w: 4.9, h: 0.45, fontSize: 17, bold: true, color: C.background1 });
     T(s, t, { x: x + 0.8, y: y + 0.65, w: 4.9, h: 1.15, fontSize: 14, color: C.accent6, valign: "top" });
   });
-  T(s, "D6 AI log: 10 entries, 5 required. Two models from another family found a false argument in our ADR.",
+  T(s, "D6 AI log: 13 entries, 5 required. Two models from another family found a false argument in our ADR.",
     { x: 0.6, y: 6.42, w: 11.5, h: 0.4, fontSize: 14, color: C.accent2 });
   source(s, "D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md", true);
 }

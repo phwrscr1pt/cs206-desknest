@@ -51,11 +51,13 @@ was where, and when), and `access_event` (every entry a member made).
    the balance CHECK still hold inside it (tests B12, B13).
 3. **Whoever benefits from credits cannot create them.** No role here may insert a ledger row or a payment, or
    update a balance. Top-ups are written by the payment service once a card clears. That matches D2-normal-form.md:
-   "the application role will not be granted UPDATE on `credit_balance`".
+   "the application role will not be granted UPDATE on `credit_balance`". A member's cancel does write one ledger row,
+   the refund, but through the trigger `booking_cancel_refund` (D2-schema.sql), never directly: it is the booking's own
+   debit reversed, at most once per booking, so it gives back what was taken and never more (B17).
 
 ## Tested
 
-`work/access-tests.sql` gives **44 PASS** on PostgreSQL 17.12 with the D3 seed. Each test runs in a transaction
+`work/access-tests.sql` gives **45 PASS** on PostgreSQL 17.12 with the D3 seed (44 until 16 Dec; B17 is the refund). Each test runs in a transaction
 that is rolled back. Every expected count is taken first as the owner, and each refusal is checked against its
 exact error class. Examples:
 
@@ -71,8 +73,11 @@ run as the owner.
 - **The database trusts the server.** Whoever holds the application's login can set any `app.member_id` and use
   any of these roles; `work/ai-pair-s11/4-reattack.out.txt` test c shows it. Real isolation needs an identity the
   server cannot invent, such as a signed login token that the database checks (Supabase's `auth.uid()`).
-- **Cancelling through the policy gives no refund.** A `cancel_booking()` function that writes the refund ledger
-  row in the same statement, as `book_space()` does for the debit, would be next.
+- **Cancelling refunds in full, whenever it happens.** Since 16 Dec the trigger `booking_cancel_refund` writes the
+  refund in the same statement as the cancel (B17). A member can only cancel before the booking starts (the policy),
+  but there is no "no refund within 24 hours" rule: the seed and Q6 assume a full refund, and we kept that. It has to
+  be `SECURITY DEFINER`: as an ordinary trigger, the member's cancel fails with "permission denied for table
+  credit_transaction" (tried on 16 Dec).
 - **Some occupancy is visible.** `space_busy` shows past occupancy as well, which is business data even though it
   is not personal. A clash error from EXCLUDE shows the time range of the booking it clashes with, but not who made
   that booking.

@@ -11,11 +11,11 @@ room has different equipment.
 | | Files | Status |
 |---|---|---|
 | D1 Requirements | `D1_requirements/` | written for Checkpoint 1 (Mon 14 Dec); 5 assumptions to confirm with the lecturer |
-| D2 Schema | `D2_schema/` | done: `D2-schema.sql`, `D2-schema.dbml`, `D2-normal-form.md`, and `D2-schema.png` from dbdiagram.io (15 Dec; the DBML matches the database: 14 tables, 69 columns, 20 FK columns). Access (16 Dec): `D2-access.sql` (one role per user type, row-level security on 10 tables, `book_space()`), `D2-access.md` (who sees what, and why), tested by `work/access-tests.sql`: 44 PASS. Opening hours and retired spaces (16 Dec): two triggers in `D2-schema.sql`, tested by `work/d2-rule-tests.sql` 24–29 |
+| D2 Schema | `D2_schema/` | done: `D2-schema.sql`, `D2-schema.dbml`, `D2-normal-form.md`, and `D2-schema.png` from dbdiagram.io (15 Dec; the DBML matches the database: 14 tables, 69 columns, 20 FK columns). Access (16 Dec): `D2-access.sql` (one role per user type, row-level security on 10 tables, `book_space()`), `D2-access.md` (who sees what, and why), tested by `work/access-tests.sql`: 45 PASS. Opening hours and retired spaces (16 Dec): two triggers in `D2-schema.sql`, tested by `work/d2-rule-tests.sql` 24–29. Cancelling refunds the debit in full (16 Dec): trigger `booking_cancel_refund`, rule tests 31–33 and access test B17 |
 | D3 Data and queries | `D3_data_queries/` | done: `seed.sql` (46,553 bookings over 91 days), `checks.sql`, `queries.sql` (the 8 questions, each with a second query that checks it), `indexes.sql`, `explain.sql`, `D3-performance.md`, and a recorded run beside each script |
 | D4 Critical write | `D4_critical_write/` | done: `critical-write.sql` is the operation, `run.sh` runs six tests, two of them from two sessions at once, `two-session-test.out.txt` is the recorded run, `D4-critical-write.md` reads it |
 | D5 ADR | `D5_adr/` | `D5-adr.md`: ADR-1 keeps door and Wi-Fi events in Postgres and says when to partition, ADR-2 is the amenity tables. `table-sizes.sql` and `q7-timing.sql` are where its numbers come from. `S12-workshop.md` is the Checkpoint 2 record: the AI objections and what changed. Cut to two A4 pages on 16 Dec (11 pt, 2 cm margins, 1,042 words); the long version with every number behind it is `D5-adr-full.md`. Still to do: another team's review |
-| D6 AI log | `D6_ai_log/` | 10 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
+| D6 AI log | `D6_ai_log/` | 13 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
 | D7 Slides | `D7_slides/` | `D7-slides.pptx`: the 12 slides for the 15 minutes (16 Dec), built by `build-deck.js` from `D7-slides.md`, whose text for each slide is that slide's speaker notes; every figure traced to the file named under the slide. `defence-notes.md` is the spoken answers to the questions she said she would ask |
 
 Everything is due **Thu 17 Dec, 17:00**; the defence is Fri 18 Dec.
@@ -29,8 +29,8 @@ docker run -d --rm --name desknest-pg -e POSTGRES_PASSWORD=x postgres:17
 cat D2_schema/D2-schema.sql work/d2-rule-tests.sql | docker exec -i desknest-pg psql -U postgres -v ON_ERROR_STOP=1
 ```
 
-Expected: 31 `PASS` lines and no error (`work/d2-rule-tests.out.txt` is a recorded run). Tests 24–29 are the
-opening-hours and retired-space triggers added on 16 Dec, and test 30 the unique index on `lower(amenity.name)`.
+Expected: 34 `PASS` lines and no error (`work/d2-rule-tests.out.txt` is a recorded run). Tests 24–29 are the
+opening-hours and retired-space triggers added on 16 Dec, test 30 the unique index on `lower(amenity.name)`, and 31–33 the refund on cancel.
 Without Docker: `psql -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f work/d2-rule-tests.sql` on an empty database.
 
 ## Run the access rules and their tests
@@ -39,7 +39,7 @@ On a database built with the schema and the seed (next section), as its owner:
 
 ```bash
 psql -d desknest -v ON_ERROR_STOP=1 -f D2_schema/D2-access.sql       # roles, grants, row-level security
-psql -d desknest -q -v ON_ERROR_STOP=1 -f work/access-tests.sql      # 44 PASS, every test rolled back
+psql -d desknest -q -v ON_ERROR_STOP=1 -f work/access-tests.sql      # 45 PASS, every test rolled back
 ```
 
 Expected: the lines in `work/access-tests.out.txt`. The roles belong to the server, not the database, so a second

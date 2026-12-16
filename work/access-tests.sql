@@ -132,6 +132,11 @@ WITH u AS (UPDATE booking SET status = 'cancelled' WHERE booking_id = :new_booki
 SELECT access_test.ok('B15', count(*) = 1, 'member ' || :m1 || ' cancelling their own future booking changes ' || count(*) || ' row') FROM u;
 WITH u AS (UPDATE booking SET status = 'confirmed' WHERE booking_id = :new_booking RETURNING 1)
 SELECT access_test.ok('B16', count(*) = 0, 'bringing the cancelled booking back changes ' || count(*) || ' rows') FROM u;
+RESET ROLE;                                     -- the member may not write the ledger, yet the cancel refunded
+SELECT access_test.ok('B17', count(*) = 1 AND min(ct.delta) = 16 AND min(c.credit_balance) = :c1_balance,
+       'cancelling as the member wrote a refund of ' || min(ct.delta) || ' credits, balance back to ' || min(c.credit_balance))
+  FROM credit_transaction ct JOIN company c USING (company_id)
+  WHERE ct.booking_id = :new_booking AND ct.kind = 'refund';
 ROLLBACK;
 
 \echo '--- C. A company admin (desknest_company_admin)'

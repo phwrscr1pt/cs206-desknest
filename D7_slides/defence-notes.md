@@ -150,6 +150,17 @@ and `checks.sql` had the same blind spot, so it got the same line. `work/d2-rule
 it: 03:00 and overnight rejected, the 08:00 and 20:00 edges accepted, a retired room rejected, new
 hours that would strand a booking rejected, cancelling still allowed.
 
+If she asks where a member's credits go when they cancel:
+
+> "Back to the company, in full, in the same statement. A trigger reverses the booking's debit as a refund
+> row, and the ledger trigger puts the balance back. Our seed already wrote those refunds and Q6 counts
+> them; until 16 Dec nothing in the database wrote one when a member really cancelled."
+
+Why `SECURITY DEFINER`: a member may not write the ledger, so as an ordinary trigger the cancel fails with
+"permission denied for table credit_transaction" (we tried it). As definer it writes exactly one row, the
+booking's own debit reversed, at most once per booking. A booking paid by card has no debit, so nothing is
+written; the card refund is the payment provider's job.
+
 If she asks what the triggers still do not cover: moving a space to another location is not re-checked
 (only the owner can change `location_id`), and a location has one pair of hours, so it cannot shorten
 them while any booking, past ones included, would fall outside.

@@ -68,6 +68,8 @@ or INSERT of a nonzero balance, and the reconciliation query above detects any d
   the hours: a 03:00 booking was accepted.
 - Not covered: moving a space to another location is not re-checked against its bookings (only the owner can change
   `location_id`).
+- Cancelling a confirmed booking refunds its credit debit in full, in the same statement: trigger
+  `booking_cancel_refund` (rule tests 31–33, access test B17). The seed's refunds and Q6 already assumed this.
 
 ## Rules the schema does not enforce (the booking transaction does, D4)
 - The company that pays is the member's company; individual members pay by card, not credits.

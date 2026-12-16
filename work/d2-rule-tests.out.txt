@@ -42,5 +42,9 @@ NOTICE:  PASS 28: closing Bangkok at 19:00 while booking 5 ends at 20:00 -> reje
 PASS 29: Room A retired, then its booking 5 cancelled -> accepted (cancelling is never blocked)
 --- the amenity catalog
 NOTICE:  PASS 30: Projector after projector -> rejected (unique on lower(name))
+--- cancelling gives the credits back
+NOTICE:  PASS 31: cancelling booking 2 wrote one refund of 10, balance 5 -> 15
+NOTICE:  PASS 32: re-confirmed and cancelled again -> still one refund, balance still 15
+NOTICE:  PASS 33: cancelling booking 4, which had no debit -> no ledger row
 --- all tests ran
 exit=0
