@@ -203,15 +203,16 @@ run differing from another. Limited to one week it is used and faster, 3.995 ms 
 but an earlier run of that same comparison measured it the other way round, 31.3 ms against
 19.5 ms.
 
-So we did not keep it, and we wrote down why: at this size the pages it would save are free to
-read anyway, because the whole table is in cache. The note says when to revisit, which is when the
+So we did not keep it, and we wrote down why: at this size the pages it would save are already in
+the cache, so they cost CPU, not disk reads. The note says when to revisit, which is when the
 table stops fitting.
 
 Q1 needed no index at all, and measuring that turned up something we had not expected. The GiST
 index the exclusion constraint builds to stop double bookings answers the free-room search in
-0.158 ms. Q3's covering index makes it **about eight times slower**, 1.473 ms, because `(space_id,
-starts_at)` cannot test an overlap: it reads all 225 confirmed bookings of a space where the GiST
-reads the one that collides.
+0.158 ms. Q3's covering index makes it **about eight times slower**, 1.473 ms (repeated: 1.31 to 1.36
+against 0.175 to 0.180 ms). In the recorded plan it filters the time range after the index, so it reads
+all 225 confirmed bookings of the space, where the GiST tests the overlap inside the index and returns
+the one that collides.
 
 The planner prefers it anyway, and the costs say why: 5.48 for 84 estimated rows against 8.30 for
 1, where the GiST's estimate of 1 is exact and the covering index's 84 is a third of the real 225.
@@ -264,7 +265,7 @@ Four things we had written were wrong, and we found each by checking rather than
   building. It is in none of our documents, so it came out.
 - An arithmetic slip: 128 MB of cache is 134,217,728 bytes, not 128,000,000.
 
-`D6-ai-log.md` has 15 entries against the 5 the brief asks for. Two models from a different family
+`D6-ai-log.md` has 16 entries against the 5 the brief asks for. Two models from a different family
 reviewed the ADR and found the transaction argument we had made that was simply false.
 
 *Source: D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md*

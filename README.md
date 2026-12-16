@@ -15,7 +15,7 @@ room has different equipment.
 | D3 Data and queries | `D3_data_queries/` | done: `seed.sql` (46,553 bookings over 91 days), `checks.sql`, `queries.sql` (the 8 questions, each with a second query that checks it), `indexes.sql`, `explain.sql`, `D3-performance.md`, and a recorded run beside each script |
 | D4 Critical write | `D4_critical_write/` | done: `critical-write.sql` is the operation, `run.sh` runs six tests, two of them from two sessions at once, `two-session-test.out.txt` is the recorded run, `D4-critical-write.md` reads it |
 | D5 ADR | `D5_adr/` | `D5-adr.md`: ADR-1 keeps door and Wi-Fi events in Postgres and says when to partition, ADR-2 is the amenity tables. `table-sizes.sql` and `q7-timing.sql` are where its numbers come from. `S12-workshop.md` is the Checkpoint 2 record: the AI objections and what changed. Cut to two A4 pages on 16 Dec (11 pt, 2 cm margins, 1,042 words); the long version with every number behind it is `D5-adr-full.md`. Still to do: another team's review |
-| D6 AI log | `D6_ai_log/` | 15 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
+| D6 AI log | `D6_ai_log/` | 16 entries against the 5 the brief asks for; entry 1's result cell still waits on the Checkpoint 1 feedback |
 | D7 Slides | `D7_slides/` | `D7-slides.pptx`: the 12 slides for the 15 minutes (16 Dec), built by `build-deck.js` from `D7-slides.md`, whose text for each slide is that slide's speaker notes; every figure traced to the file named under the slide. `defence-notes.md` is the spoken answers to the questions she said she would ask |
 
 Everything is due **Thu 17 Dec, 17:00**; the defence is Fri 18 Dec.

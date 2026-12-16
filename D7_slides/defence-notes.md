@@ -135,9 +135,11 @@ on the machine you demo from.)
 > on an inactive space, a payment with no exchange rate on or before its day, and an access event at
 > the wrong location for its space."
 
-Five of the seven are also enforced by the database, so they cannot be non-zero: the overlap is the
-EXCLUDE, the balance and the negative credits are the CHECK and its trigger, the wrong location is the
-composite foreign key, and opening hours are the trigger added on 16 Dec. The payment-rate line is only
+Five of the seven also have a constraint or trigger behind them: the overlap is the EXCLUDE, the
+balance and the negative credits are the CHECK and its trigger, the wrong location is the composite
+foreign key, and opening hours are the trigger added on 16 Dec. That does not make them unbreakable, so
+`checks.sql` still runs them: a company created with an opening balance breaks the first line, and the
+opening-hours line can break through the gaps named below. The payment-rate line is only
 a check. The inactive-space line is half and half: the same trigger refuses a new booking on a retired
 space, but retiring a space that already has bookings is allowed, so that line can read non-zero, and
 then it is the list of bookings someone has to cancel.
@@ -165,13 +167,18 @@ written; the card refund is the payment provider's job.
 
 If she asks what the triggers still do not cover: moving a space to another location is not re-checked
 (only the owner can change `location_id`), and a location has one pair of hours, so it cannot shorten
-them while any booking, past ones included, would fall outside.
+them while any booking, past ones included, would fall outside. And they do not lock: the triggers only
+read the other table, so a booking and a change of opening hours made at the same moment, neither yet
+committed, can each miss the other under read committed, and both commit. The fix is to lock the space
+and location rows with `FOR SHARE` before checking and keep the lock to the end of the transaction; it is
+not written or tested yet.
 
 ### Why Q3's index barely changes the clock and we kept it anyway
 
 > "Pages fall from 2,929 to 108 and the time only goes from 3.801 to 3.309 milliseconds. The table is
-> 10 megabytes and the cache is 128, so the pages it saves were almost free to read. We kept it for
-> the pages, because that is the number that still means something when the table outgrows memory."
+> 10 megabytes and the cache is 128: every buffer in both plans is a shared hit, so the pages it saves
+> cost CPU, not disk reads. We kept it for the pages, because that is the number that still means
+> something when the table outgrows memory."
 
 If she pushes: the same reasoning is why we did not keep the Q4 index. There the index was 5,392 kB
 on a 10 MB table and the planner refused it over the whole period, so we paid pages for nothing.

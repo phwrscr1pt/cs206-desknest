@@ -79,8 +79,10 @@ the covering index against 0.175, 0.175, 0.180, 0.180 ms without it, discarding 
 each side because it pays for a cold index.
 
 The reason is the middle column. The GiST index holds the time range, so the overlap test happens
-inside the index and it returns the one booking that collides. `(space_id, starts_at)` cannot test an
-overlap, so it returns all 225 confirmed bookings of that space and the anti-join throws them away.
+inside the index and it returns the one booking that collides. A B-tree on `(space_id, starts_at)` has no
+overlap operator; in the recorded plan it is searched on `space_id` alone, so it returns all 225 confirmed
+bookings of that space and the anti-join throws them away. (A query that also said `starts_at <` the
+requested end could narrow it; Q1 is written with the range overlap, which only the GiST can use.)
 
 Two things are worth saying about why the planner picks the slower one, because both are visible in
 `EXPLAIN` with costs on:

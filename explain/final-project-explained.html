@@ -165,7 +165,7 @@
 <code>checks.sql</code> ก็มีจุดบอดเดียวกัน จึงแก้ด้วย</p>
 
 <h3>Normal form</h3>
-<p>ทั้ง schema เป็น <b>3NF</b> และมีสองเรื่องที่ต้องแยกให้ออก:</p>
+<p>schema ออกแบบตาม <b>3NF</b> ยกเว้นจุดเดียวที่ตั้งใจยอมไว้ใน <code>location</code> และต้องแยกสองเรื่องนี้ให้ออก:</p>
 <ul>
 <li><b><code>company.credit_balance</code> = ข้อมูลที่คำนวณได้ แต่ตั้งใจเก็บไว้ (denormalisation)</b> เป็นผลรวมของ ledger
 เก็บไว้เพราะ Q2 ต้องเป๊ะแบบ real time และกฎ "ห้ามติดลบ" จะได้เป็น CHECK บนแถวเดียว trigger อัปเดตมันใน transaction เดียวกับ ledger
@@ -226,7 +226,7 @@ view ธรรมดาอ่านตารางด้วยสิทธิ์
 </ul>
 <h3><code>checks.sql</code>: 7 invariants ต้องเป็น 0 ทุกข้อ</h3>
 <p>ยอดไม่ตรง ledger · เครดิตติดลบ · จองนอกเวลา · จองซ้อน · จองห้อง inactive · payment ไม่มีอัตราแลกเปลี่ยน · door event ผิดสาขา
-<br>5 ข้อในนี้ฐานข้อมูลบังคับเองแล้ว (EXCLUDE, CHECK + trigger, foreign key คู่, trigger เวลาเปิด-ปิด) ข้อ payment เป็นแค่การตรวจ
+<br>5 ข้อในนี้มี constraint หรือ trigger ช่วยบังคับ (EXCLUDE, CHECK + trigger, foreign key คู่, trigger เวลาเปิด-ปิด) แต่ยังต้องตรวจ เพราะมีช่องโหว่ เช่น บริษัทที่สร้างพร้อมยอด หรือการจองกับการเปลี่ยนเวลาเปิดที่เกิดพร้อมกัน ข้อ payment เป็นแค่การตรวจ
 ส่วนข้อห้อง inactive: trigger กันการจองใหม่ได้ แต่ถ้าปลดห้องที่มีการจองอยู่แล้ว บรรทัดนี้จะไม่เป็น 0 และกลายเป็นรายการที่ต้องตามยกเลิก</p>
 <h3>คำตอบที่เคยผิด (เจอเพราะตรวจ ไม่ใช่เพราะอ่านซ้ำ)</h3>
 <ul>
@@ -241,10 +241,10 @@ view ธรรมดาอ่านตารางด้วยสิทธิ์
 <tr><td>Q4</td><td><code>access_event (member_id, location_id, occurred_at)</code></td><td>5,392 kB บนตาราง 10 MB · planner ไม่เลือกเมื่อดูทั้งช่วง</td><td><b>ไม่เก็บ</b> และเขียนว่าจะวัดใหม่เมื่อไหร่</td></tr>
 <tr><td>Q1</td><td>ไม่ต้องสร้างเพิ่ม</td><td>GiST ของ EXCLUDE ตอบใน 0.158 ms</td><td>constraint ตัวเดียวได้ทั้งกฎและการค้นหา</td></tr>
 </table>
-<p><b>Q3 เวลาแทบไม่ลด เพราะอะไร?</b> ตาราง 10 MB อยู่ใน cache 128 MB ทั้งก้อน หน้าที่ประหยัดได้จึง "อ่านฟรี" อยู่แล้ว
-ทีมเลยดู <b>Buffers</b> (จำนวนหน้า) แทนเวลา เพราะเป็นตัวเลขที่ยังมีความหมายเมื่อวันหนึ่งตารางใหญ่เกิน cache</p>
-<p><b>เรื่องที่ไม่คาด:</b> index ของ Q3 ทำให้ Q1 <b>ช้าลงราว 8 เท่า</b> (1.473 ms) เพราะ <code>(space_id, starts_at)</code> เช็กการ "ซ้อน" ไม่ได้
-ต้องอ่านการจองทั้ง 225 รายการของห้องนั้น ในขณะที่ GiST อ่านแค่ตัวที่ชน planner ยังเลือกตัวช้าเพราะประมาณจำนวนแถวผิด ทีมเลือกเก็บไว้และพูดถึง trade-off นี้ตรง ๆ</p>
+<p><b>Q3 เวลาแทบไม่ลด เพราะอะไร?</b> ใน plan ที่บันทึกไว้ buffer ทุกตัวเป็น <b>shared hit</b> (ไม่มีการอ่านจาก disk) ตาราง 10 MB อยู่ใน cache 128 MB แล้ว
+การลดลงจึงประหยัดงาน CPU ไม่ได้ประหยัด disk I/O ทีมเลยดู <b>Buffers</b> ควบคู่กับเวลา (Buffers นับการเข้าถึง buffer ไม่ใช่จำนวนหน้าที่ไม่ซ้ำ) และค่อยวัดใหม่เมื่อตารางใหญ่เกิน cache</p>
+<p><b>เรื่องที่ไม่คาด:</b> พอมี index ของ Q3 Q1 ใช้ 1.473 ms แทน 0.158 ms (รันซ้ำ: 1.31–1.36 เทียบ 0.175–0.180 ms ราว 7–8 เท่า) ใน plan ที่บันทึกไว้
+planner ใช้ B-tree เลือกตาม space_id แล้วกรองช่วงเวลาทีหลัง จึงอ่านการจอง 225 รายการ ส่วน GiST ทดสอบการซ้อนใน index และคืนแค่ตัวที่ชน ค่าประมาณแถวคลาดไป (84 แทน 225) ทีมเลือกเก็บไว้และพูดถึง trade-off นี้ตรง ๆ</p>
 <div class="warn">ตัวเลขของ Q4 ใน <code>defence-notes.md</code> (48.7 / 53.9 ms) กับบนสไลด์ 10 (63.295 / 57.720 ms) มาจาก <b>คนละรอบการรัน</b>
 ตอน defence ให้ใช้ตัวเลขบนสไลด์ แล้วบอกว่าเวลาแต่ละรอบไม่เท่ากัน</div>
 <details><summary>เช็กตัวเอง: "Heap Fetches: 0" แปลว่าอะไร และต้องมีเงื่อนไขอะไร?</summary>
@@ -263,9 +263,10 @@ SELECT m.company_id, nb.booking_id, 'booking', -(credits_per_hour × ชั่�
 FROM new_booking nb JOIN member m USING (member_id) JOIN space sp USING (space_id)
 WHERE m.company_id IS NOT NULL;   -- สมาชิกเดี่ยวจ่ายบัตร ไม่มีการหักเครดิต</code></pre>
 <p><b>สิ่งที่เกิดใน statement เดียว ตามลำดับ:</b></p>
-<div class="flow"><span>insert booking</span><b>→</b><span>EXCLUDE เช็กการซ้อน</span><b>→</b><span>trigger เช็กเวลาเปิด + ห้อง active</span><b>→</b>
-<span>insert ledger (หักเครดิต)</span><b>→</b><span>trigger อัปเดต credit_balance</span><b>→</b><span>CHECK ≥ 0</span></div>
-<p>พลาดตรงไหนก็ตาม ทั้ง statement ถูกยกเลิก ไม่มีทางเหลือ "หักเงินแล้วแต่ไม่มีการจอง"</p>
+<div class="flow"><span>insert booking (EXCLUDE เช็กการซ้อนทันที)</span><b>→</b><span>insert ledger (หักเครดิต) จาก RETURNING</span><b>→</b>
+<span>ท้าย statement: AFTER trigger เช็กเวลาเปิด + ห้อง active และอัปเดต credit_balance</span><b>→</b><span>CHECK ≥ 0</span></div>
+<p>constraint หรือ trigger ไหน error ทั้ง statement ถูกยกเลิก ไม่มีทางเหลือ "หักเงินแล้วแต่ไม่มีการจอง"</p>
+<p class="src">ข้อจำกัด: trigger เวลาเปิดแค่อ่านอีกตาราง ถ้าการจองกับการเปลี่ยนเวลาเปิดเกิดพร้อมกันและยังไม่ commit ทั้งคู่ อาจผ่านทั้งคู่ แก้ได้ด้วย <code>FOR SHARE</code> (ยังไม่ได้ทำ)</p>
 
 <h3>ผลทดสอบจากสอง session พร้อมกัน</h3>
 <table>
@@ -343,7 +344,7 @@ Redis จะไปอยู่หน้า Q1 ซึ่งต้องเป๊�
 
 <!-- ============================================================ D6 -->
 <h2 id="d6">6. D6 AI log: ใช้ AI ยังไง และจับผิดมันได้ตรงไหน</h2>
-<div class="big">15 entries (brief ขอ 5) ทุก entry บอก: ถามอะไร · เก็บหรือเปลี่ยนอะไร · <b>ตรวจยังไง</b>
+<div class="big">16 entries (brief ขอ 5) ทุก entry บอก: ถามอะไร · เก็บหรือเปลี่ยนอะไร · <b>ตรวจยังไง</b>
 จุดแข็งคือ AI ผิดหลายครั้ง และทีมจับได้ด้วย <b>การรัน</b> ไม่ใช่ด้วยการอ่าน</div>
 <ul>
 <li>seed บอกว่ารันกี่ครั้งก็ได้ข้อมูลเดิม แต่พอรันบน server UTC ได้ตัวเลขต่างไป (entry 9)</li>
@@ -379,7 +380,7 @@ Redis จะไปอยู่หน้า Q1 ซึ่งต้องเป๊�
 <details><summary>6. owner ของตารางเห็นข้อมูลแบบไหนเมื่อเปิด RLS?</summary>เห็นทุกแถว owner ข้าม RLS เว้นแต่ตั้ง FORCE ROW LEVEL SECURITY ส่วน superuser กับ role ที่มี BYPASSRLS ข้ามเสมอแม้ตั้ง FORCE แอปจึงห้าม login เป็น owner</details>
 <details><summary>7. book_space() ทำไมไม่รับ member_id เป็น argument และแบบนี้ปลอดภัยแค่ไหน?</summary>มันรันด้วยสิทธิ์ owner (SECURITY DEFINER) จึงไม่โดน RLS กรอง ถ้ารับ member_id จากคำขอ ผู้ใช้จะจองในนามคนอื่นได้ จึงอ่านจาก <code>app.member_id</code> ที่ server ของแอปตั้งหลัง login แทน แต่ค่านี้ไม่ใช่ตัวตนที่ยืนยันแล้ว ใครต่อ DB ตรงด้วย role member ก็ SET เองได้ จึงปลอดภัยเท่าที่มีแค่ server ที่ต่อเข้ามา</details>
 <details><summary>8. Q1 ทำไมไม่ต้องมี index ของตัวเอง?</summary>EXCLUDE สร้าง GiST index บน (space_id, ช่วงเวลา) ไว้แล้ว index นั้นตอบคำถาม "ช่วงนี้ซ้อนไหม" ได้ใน 0.158 ms constraint ตัวเดียวได้ทั้งกฎและการค้นหา</details>
-<details><summary>9. ทำไมไม่เก็บ index ของ Q4?</summary>5,392 kB บนตาราง 10 MB และ planner ไม่เลือกใช้เมื่อดูทั้งช่วง ตารางทั้งก้อนอยู่ใน cache หน้าที่จะประหยัดได้จึงอ่านฟรีอยู่แล้ว ค่อยวัดใหม่เมื่อ access_event เกิน 100 MB</details>
+<details><summary>9. ทำไมไม่เก็บ index ของ Q4?</summary>5,392 kB บนตาราง 10 MB และ planner ไม่เลือกใช้เมื่อดูทั้งช่วง ตารางทั้งก้อนอยู่ใน cache หน้าที่จะประหยัดได้จึงประหยัดแค่งาน CPU ไม่ใช่การอ่าน disk ค่อยวัดใหม่เมื่อ access_event เกิน 100 MB</details>
 <details><summary>10. RPO 1 นาที ทำได้ด้วยอะไร และวันนี้ทำได้จริงไหม?</summary>ด้วย PITR (base backup + WAL) วันนี้ยังทำไม่ได้ แพ็กเกจมีแค่ backup รายวัน เสียได้ถึง 24 ชม. ตัดสินใจแล้วว่าจะซื้อ PITR ก่อนเปิดใช้จริง</details>
 <details><summary>11. ทำไมไม่ใช้ Redis?</summary>Q1 กับ Q2 ต้องเป๊ะแบบ real time cache ที่ stale อาจบอกว่าห้องว่างทั้งที่ไม่ว่าง และที่ load แค่นี้ Q1 ใช้เวลา DB ราว 15 ms ต่อวินาทีเท่านั้น</details>
 <details><summary>12. ยกเลิกการจองแล้วเครดิตไปไหน?</summary>trigger เขียน refund เท่ากับ debit เต็มจำนวนใน statement เดียวกัน แล้ว credit_tx_apply คืนยอด ไม่เกินหนึ่งครั้งต่อการจอง การจองที่จ่ายบัตรไม่มี debit เลยไม่มี refund</details>

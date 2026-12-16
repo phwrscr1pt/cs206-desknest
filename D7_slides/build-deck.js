@@ -347,7 +347,7 @@ pres.addSection({ title: "Performance" });
     { text: "Revisit when access_event passes 100 MB", options: { bullet: true } },
   ], { x: 0.85, y: 3.75, w: 5.1, h: 2.7, fontSize: 15, color: C.text1, paraSpaceAfter: 8, valign: "top", isTextBox: true, margin: 0 });
   barChart(s, 6.5, 1.4, 6.2, 3.3, ["GiST of EXCLUDE", "with Q3's index present"], [0.158, 1.473], "Q1 free rooms: milliseconds", "0.000", "Q1 chart");
-  T(s, "Q1 needs no index, but Q3's covering index makes it about eight times slower: it cannot test an overlap, so it reads all 225 confirmed bookings of a space where the GiST reads the one that collides.",
+  T(s, "Q1 needs no index, but Q3's covering index makes it about eight times slower: its plan filters the time range after the index, reading all 225 confirmed bookings of a space where the GiST returns the one that collides.",
     { x: 6.5, y: 4.8, w: 6.2, h: 1.1, fontSize: 14, valign: "top" });
   T(s, "The planner estimates 84 rows (really 225) against 1, and takes the wrong one. We keep Q3's index and say the trade out loud.",
     { x: 6.5, y: 5.95, w: 6.2, h: 0.75, fontSize: 14, bold: true, color: C.text2, valign: "top" });
@@ -402,7 +402,7 @@ pres.addSection({ title: "Architecture" });
     T(s, h, { x: x + 0.8, y: y + 0.18, w: 4.9, h: 0.45, fontSize: 17, bold: true, color: C.background1 });
     T(s, t, { x: x + 0.8, y: y + 0.65, w: 4.9, h: 1.15, fontSize: 14, color: C.accent6, valign: "top" });
   });
-  T(s, "D6 AI log: 15 entries, 5 required. Two models from another family found a false argument in our ADR.",
+  T(s, "D6 AI log: 16 entries, 5 required. Two models from another family found a false argument in our ADR.",
     { x: 0.6, y: 6.42, w: 11.5, h: 0.4, fontSize: 14, color: C.accent2 });
   source(s, "D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md", true);
 }
