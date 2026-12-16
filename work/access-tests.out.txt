@@ -1,0 +1,55 @@
+-- Recorded 2026-12-16 10:09 +0700 on PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+-- Built with: psql -q -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f D3_data_queries/seed.sql -f D2_schema/D2-access.sql
+-- Then:      psql -q -v ON_ERROR_STOP=1 -f work/access-tests.sql
+
+--- A. Nobody logged in: fail closed
+PASS A1: member role with no app.member_id sees 0 of 46553 bookings
+PASS A2: refused, book_space: no member is logged in
+PASS A3: after the last login's transaction ended the setting reads '' and 0 bookings are visible
+PASS A4: manager role with no app.location_id sees 0 bookings
+--- B. A member (desknest_member)
+PASS B1: member 2958 sees 28 bookings, all their own (owner counts 28)
+PASS B2: sees 1 row of member, their own
+PASS B3: asking for member 985's email returns 0 rows
+PASS B4: space_busy shows all 41889 confirmed bookings, as space and times only
+PASS B5: refused, column "member_id" does not exist
+PASS B6: refused, permission denied for table credit_transaction
+PASS B7: refused, permission denied for table booking
+PASS B8: refused, permission denied for table booking
+PASS B9: refused, permission denied for table access_event
+PASS B10: refused, permission denied for table payment
+PASS B11: book_space made booking 46554 for member 2958, the logged-in one
+PASS B12: its debit is -16 credits (8 an hour x 2 h, priced from the space row), balance 1023 -> 1007
+PASS B13: refused, conflicting key value violates exclusion constraint "booking_no_overlap"
+PASS B14: member 985 cancelling member 2958's booking changes 0 rows
+PASS B15: member 2958 cancelling their own future booking changes 1 row
+PASS B16: bringing the cancelled booking back changes 0 rows
+--- C. A company admin (desknest_company_admin)
+PASS C1: sees 1 company, their own, balance 1023
+PASS C2: sees 162 ledger rows, their company's (owner counts 162)
+PASS C3: sees 10 members, all their own staff
+PASS C4: refused, permission denied for table credit_transaction
+PASS C5: refused, permission denied for table company
+PASS C6: refused, permission denied for table booking
+--- D. A location manager (desknest_manager): the same query, a different location, different rows
+PASS D1: location 1: 15262 bookings, locations 1..1
+PASS D2: location 2: 15399 bookings, locations 2..2
+PASS D3: sees 2439 of 4000 members: those who booked here
+PASS D4: refused, permission denied for table member
+PASS D5: sees 57397 door and Wi-Fi events, this location's
+PASS D6: changing a price at their own location changes 1 row
+PASS D7: changing a price at location 2 changes 0 rows
+PASS D8: refused, new row violates row-level security policy for table "space"
+PASS D9: refused, permission denied for table payment
+--- E. Finance (desknest_finance)
+PASS E1: sees all 11621 payments
+PASS E2: sees all 46553 bookings, which Q5 needs for card payments
+PASS E3: refused, permission denied for table member
+PASS E4: refused, permission denied for table payment
+PASS E5: refused, permission denied for table company
+--- F. The door and Wi-Fi system (desknest_door)
+PASS F1: the door system writes an event
+PASS F2: refused, permission denied for table access_event
+PASS F3: refused, permission denied for table access_event
+PASS F4: refused, permission denied for table member
+all access tests passed
