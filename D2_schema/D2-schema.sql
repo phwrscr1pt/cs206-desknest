@@ -10,8 +10,9 @@
 --     opening hours, on an active space            location_hours_keep_bookings for the other side
 --   * every row is well-formed                  -> PK, FK, NOT NULL, UNIQUE and CHECK below
 -- No indexes for the 8 questions yet: D3 measures them before and after (EXPLAIN ANALYZE).
--- The only indexes here are the ones keys and constraints create, plus three partial UNIQUE indexes
--- that are business rules (one debit, one refund and one card payment per booking).
+-- The only indexes here are the ones keys and constraints create, plus four UNIQUE indexes that are
+-- business rules: one debit, one refund and one card payment per booking (partial), and one spelling
+-- of each amenity whatever its case (on lower(name)).
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;   -- lets one EXCLUDE constraint mix "=" (int) and "&&" (range)
 
@@ -52,6 +53,9 @@ CREATE TABLE amenity (
     amenity_id  serial  PRIMARY KEY,
     name        text    NOT NULL UNIQUE                       -- 'shower', 'phone booth', 'projector', 'video kit'
 );
+-- UNIQUE (name) compares exact text, so 'projector' and 'Projector' both passed it, and Q7 would count
+-- them as two amenities (ADR-2 in D5). One catalog entry per name, whatever its case:
+CREATE UNIQUE INDEX amenity_name_ci ON amenity (lower(name));
 
 CREATE TABLE location_amenity (                               -- what a location offers
     location_id  int  NOT NULL REFERENCES location (location_id),

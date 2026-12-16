@@ -29,8 +29,8 @@ docker run -d --rm --name desknest-pg -e POSTGRES_PASSWORD=x postgres:17
 cat D2_schema/D2-schema.sql work/d2-rule-tests.sql | docker exec -i desknest-pg psql -U postgres -v ON_ERROR_STOP=1
 ```
 
-Expected: 30 `PASS` lines and no error (`work/d2-rule-tests.out.txt` is a recorded run). Tests 24–29 are the
-opening-hours and retired-space triggers added on 16 Dec.
+Expected: 31 `PASS` lines and no error (`work/d2-rule-tests.out.txt` is a recorded run). Tests 24–29 are the
+opening-hours and retired-space triggers added on 16 Dec, and test 30 the unique index on `lower(amenity.name)`.
 Without Docker: `psql -v ON_ERROR_STOP=1 -f D2_schema/D2-schema.sql -f work/d2-rule-tests.sql` on an empty database.
 
 ## Run the access rules and their tests

@@ -40,5 +40,7 @@ PASS 26: 08:00-09:00 and 19:00-20:00, the two edges of the day -> accepted
 NOTICE:  PASS 27: a booking on Room Old (is_active = false) -> rejected
 NOTICE:  PASS 28: closing Bangkok at 19:00 while booking 5 ends at 20:00 -> rejected
 PASS 29: Room A retired, then its booking 5 cancelled -> accepted (cancelling is never blocked)
+--- the amenity catalog
+NOTICE:  PASS 30: Projector after projector -> rejected (unique on lower(name))
 --- all tests ran
 exit=0

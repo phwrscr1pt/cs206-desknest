@@ -68,6 +68,10 @@ Table space {
 Table amenity {
   amenity_id serial [pk]
   name       text   [not null, unique]
+
+  indexes {
+    `lower(name)` [unique, name: 'amenity_name_ci', note: 'one spelling per amenity, whatever its case']
+  }
 }
 
 Table location_amenity {

@@ -209,4 +209,12 @@ UPDATE space SET is_active = false WHERE space_id = 1;
 UPDATE booking SET status = 'cancelled' WHERE booking_id = 5;
 \echo 'PASS 29: Room A retired, then its booking 5 cancelled -> accepted (cancelling is never blocked)'
 
+\echo '--- the amenity catalog'
+INSERT INTO amenity (name) VALUES ('projector');
+DO $$ BEGIN
+  INSERT INTO amenity (name) VALUES ('Projector');
+  RAISE EXCEPTION 'FAIL 30: a second spelling of projector was accepted';
+EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'PASS 30: Projector after projector -> rejected (unique on lower(name))';
+END $$;
+
 \echo '--- all tests ran'

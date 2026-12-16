@@ -81,6 +81,6 @@ finds "rooms with a projector"; but with no foreign key a typo becomes a new ame
 **Decision.** Link tables: nine amenities are a small, fixed list, and Q7 is only right if every room refers to the
 same catalog entry. Q7 runs in about 9 ms (`q7-timing.out.txt`).
 
-**Consequences.** A new amenity is an INSERT. To do: a unique index on `lower(name)`, since `'projector'` and
-`'Projector'` can both be inserted today. Revisit when equipment needs attributes that differ by kind: add
-`details jsonb` to `space_amenity` and keep the foreign key.
+**Consequences.** A new amenity is an INSERT. A unique index on `lower(name)` (added 16 Dec) refuses
+`'Projector'` once `'projector'` exists, which `UNIQUE (name)` alone did not. Revisit when equipment
+needs attributes that differ by kind: add `details jsonb` to `space_amenity` and keep the foreign key.
