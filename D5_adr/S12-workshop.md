@@ -39,7 +39,7 @@ gives 85 `dd3ddc0`, 24 `c5e34ee`, 8 `0b477b8`; and `git log -1 --format='%an %(t
 the base. The fixes from step 4 were then made to the merged text. It meets the sheet's three rules: three real options including Postgres alone, a number or a
 measurement behind each claim, and named downsides and revisit triggers.
 
-## Step 4. AI sparring and review: 4.1 done, 4.2 and 4.3 need the room
+## Step 4. AI sparring and review: 4.1 done, 4.2 and 4.3 did not happen
 
 **4.1, AI objections.** Two models from a different family to the draft's author, `gpt-6.3-astra` and
 `gpt-6.2-sol`, were given the draft and the files its numbers come from (`work/ai-review-s12-adr/`). Each objection was
@@ -54,8 +54,8 @@ checked against the files or by running Postgres before we kept it:
 | Smaller mismatches: Q4's freshness was not in D1; retention said "money" where D1 says bookings, credits and payments; D1's own storage estimate was missing | both | D1 §2 and §5 | all three fixed |
 | Load-test searches, writes and reports together at projected volume | astra | right, but beyond this project | not done; the two estimates it questions (1.6 s, 14 ms per second) are labelled as inferences |
 
-**Checklist** (the sheet's 8 points). The two models graded draft v1; the v2 column is our own grade after the fixes,
-after the fixes, which still needs another team.
+**Checklist** (the sheet's 8 points). The two models graded draft v1; the v2 column is our own grade after the fixes.
+No other team graded it.
 
 | # | Check | astra (v1) | sol (v1) | after the fixes |
 |---|---|---|---|---|
@@ -68,9 +68,10 @@ after the fixes, which still needs another team.
 | 7 | A trigger to revisit | PASS | PASS | PASS |
 | 8 | An outsider understands it in 3 minutes | PARTIAL | PASS | ? (terms now defined; only another team can say) |
 
-**4.2 Swap with another team** and **4.3 the lecturer's round**: these happen in the room. Write what they said here.
+**4.2 Swap with another team** and **4.3 the lecturer's round**: neither happened for this ADR. The two AI
+reviews above stood in for the peer swap, and our Checkpoint 2 consultation is on no recording (D6 entry 1).
 
-## Before Thursday 17:00
+## What we did before Thursday 17:00
 
 - **Decided 15 Dec:** who fixes it, and PITR before real bookings (ADR-1, Consequences). **Assumption we keep:**
   door controllers buffer their events while the database is down (marked as an assumption in ADR-1's Context).
@@ -81,7 +82,10 @@ after the fixes, which still needs another team.
   is corrected in `D4-critical-write.md`, `NOTES.md` and `D7_slides/defence-notes.md`.
 - **D3:** done. `seed.sql` now pins its time zone; on a UTC server and on America/New_York, `checks.out.txt` and
   `queries.out.txt` reproduce exactly (D6 entry 9).
-- **D2:** the `lower(name)` index (ADR-2), re-run the rule tests; re-export `D2-schema.png`.
-- **D5:** cut to two pages; it is about 2,200 words now. Dropping ADR-2, which the sheet marks optional, would take
-  it to about 1,500.
-- **D7:** slides (`D7_slides/defence-notes.md` has the notes).
+- **D2:** done. The `lower(name)` index (ADR-2) is `D2-schema.sql` line 59 and rule test 30, and the rule tests
+  were re-run: 34 PASS (`work/d2-rule-tests.out.txt`). `D2-schema.png` is still the 15 Dec export; the 14 tables
+  and their keys have not changed since, only the `amenity` index and some table notes.
+- **D5:** cut to two pages, 1,086 words. ADR-2 stays, although the sheet marks it optional, because Q7 is one of
+  the eight questions and the link tables are the decision behind it.
+- **D7:** done. 12 slides, `D7-slides.html` and the PDF printed from it; the spoken answers are in
+  `D7_slides/defence-notes.md`.
