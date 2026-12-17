@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DeskNest — CS206 final project, Case 7</title>
+<!--
+  D7 defence slides, 12 slides. The words on each slide are short on purpose; the full spoken text of
+  every slide is D7-slides.md. Every figure comes from the file named in the slide's source line.
+  Present: open in a browser; arrow keys, Space or a click move; F for full screen.
+  PDF: print from Chrome (Save as PDF). The page size is set here (13.333 x 7.5 in, one slide a page).
+-->
+<style>
+  :root {
+    --dk1: #1B2A2F; --lt1: #FFFFFF; --dk2: #1F4E4A; --lt2: #EEF3F1;
+    --a1: #2F7F79; --a2: #E39B32; --a3: #C8553D; --a4: #8AA6A3; --a5: #5B6C70; --a6: #D9E4E1;
+    --head: Cambria, Georgia, "Times New Roman", serif;
+    --body: Calibri, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: "Courier New", Menlo, monospace;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: 13.333in 7.5in; margin: 0; }
+
+  .slide { position: relative; width: 13.333in; height: 7.5in; overflow: hidden; background: var(--lt1);
+           color: var(--dk1); font-family: var(--body); font-size: 16pt; line-height: 1.2; }
+  .slide.dark { background: var(--dk2); }
+  .a { position: absolute; margin: 0; }
+  .mid { display: flex; align-items: center; }
+  .ctr { display: flex; align-items: center; justify-content: center; text-align: center; }
+  .pre { white-space: pre; }
+  .mono { font-family: var(--mono); }
+  .b { font-weight: 700; }
+
+  .title { left: .6in; top: .35in; width: 12.1in; height: .85in; display: flex; align-items: center;
+           font-family: var(--head); font-size: 34pt; font-weight: 700; color: var(--dk2); }
+  .dark .title { color: var(--lt1); }
+  .footer { left: 9in; top: 6.95in; width: 3.2in; height: .3in; font-size: 10pt; color: var(--a5); text-align: right; }
+  .num { left: 12.3in; top: 6.95in; width: .45in; height: .3in; font-size: 10pt; color: var(--a5); text-align: right; }
+  .dark .num { color: var(--a6); }
+  .source { left: .6in; top: 6.95in; width: 8.2in; height: .3in; font-size: 10pt; color: var(--a5); }
+  .dark .source { color: var(--a6); }
+
+  .card { border-radius: .12in; background: var(--lt2); }
+  .dot { width: .42in; height: .42in; border-radius: 50%; background: var(--a2); color: var(--lt1);
+         font-size: 15pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .sv { font-size: 40pt; font-weight: 700; line-height: 1.1; }
+  .sl { font-size: 14pt; color: var(--a5); }
+  .h { font-weight: 700; color: var(--dk2); }
+  .muted { color: var(--a5); }
+  ul.a { padding-left: .3in; }
+  ul.a li { margin-bottom: 6pt; }
+
+  table.a { border-collapse: collapse; font-size: 15pt; }
+  table.a td, table.a th { border: .75pt solid var(--a6); padding: 0 .08in; text-align: left; vertical-align: middle; }
+  table.a th { background: var(--dk2); color: var(--lt1); font-weight: 700; }
+
+  .chart { display: flex; flex-direction: column; }
+  .chart .ct { font-size: 14pt; color: var(--dk2); text-align: center; height: .45in; }
+  .chart .plot { flex: 1; display: flex; align-items: flex-end; border-bottom: 1pt solid var(--a5); }
+  .chart .col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .chart .val { font-size: 13pt; color: var(--dk1); margin-bottom: 3pt; }
+  .chart .bar { width: 62.5%; background: var(--a1); }
+  .chart .cats { display: flex; height: .4in; }
+  .chart .cats div { flex: 1; text-align: center; font-size: 13pt; color: var(--a5); padding-top: 4pt; }
+
+  .arrow { background: var(--a2); clip-path: polygon(0 30%, 55% 30%, 55% 0, 100% 50%, 55% 100%, 55% 70%, 0 70%); }
+
+  /* on screen: one slide at a time, scaled to the window */
+  @media screen {
+    html, body { margin: 0; height: 100%; background: #0E1517; overflow: hidden; }
+    .slide { display: none; position: absolute; left: 50%; top: 50%;
+             transform: translate(-50%, -50%) scale(var(--s, 1)); box-shadow: 0 0 40px rgba(0,0,0,.5); }
+    .slide.on { display: block; }
+  }
+  /* printed: every slide, one per page */
+  @media print {
+    html, body { margin: 0; background: none; }
+    .slide { break-after: page; page-break-after: always; }
+    .slide:last-of-type { break-after: auto; page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ 1. title -->
+<section class="slide dark">
+  <h1 class="a title">DeskNest</h1>
+  <p class="a" style="left:.6in;top:1.25in;width:12in;height:.5in;font-size:20pt;color:var(--a6)">Co-working in Bangkok, Singapore and Barcelona · CS206 final project, Case 7</p>
+  <p class="a" style="left:.6in;top:2in;width:8.4in;height:1in;font-size:18pt;color:var(--lt1)">Members book desks and meeting rooms by the hour. Companies buy credits and their staff spend them. Doors and Wi-Fi log every entry.</p>
+  <div class="a sv" style="left:.6in;top:3.45in;width:2.8in;color:var(--a2)">510</div>
+  <div class="a sl" style="left:.6in;top:4.23in;width:2.8in;color:var(--a6)">spaces</div>
+  <div class="a sv" style="left:3.7in;top:3.45in;width:2.8in;color:var(--a2)">4,000</div>
+  <div class="a sl" style="left:3.7in;top:4.23in;width:2.8in;color:var(--a6)">members</div>
+  <div class="a sv" style="left:6.8in;top:3.45in;width:2.8in;color:var(--a2)">~300</div>
+  <div class="a sl" style="left:6.8in;top:4.23in;width:2.8in;color:var(--a6)">companies</div>
+  <div class="a sv" style="left:9.9in;top:3.45in;width:2.8in;color:var(--a2)">3 · 4</div>
+  <div class="a sl" style="left:9.9in;top:4.23in;width:2.8in;color:var(--a6)">time zones · currencies</div>
+  <div class="a card" style="left:.6in;top:5.2in;width:12.1in;height:.85in;background:var(--dk1)"></div>
+  <p class="a mid" style="left:.9in;top:5.2in;width:11.6in;height:.85in;font-size:17pt;color:var(--lt1)"><span><b style="color:var(--a2)">The twist&nbsp;&nbsp;</b>every location offers different amenities, and every room different equipment</span></p>
+  <p class="a" style="left:.6in;top:6.5in;width:8in;height:.4in;font-size:14pt;color:var(--a6)">Leo · Fay &nbsp;·&nbsp; Defence, Friday 18 December 2026</p>
+  <div class="a num">1</div>
+</section>
+
+<!-- ============================================================ 2. eight questions -->
+<section class="slide">
+  <h1 class="a title">Eight questions, five users</h1>
+  <table class="a" style="left:.6in;top:1.45in;width:8.3in">
+    <colgroup><col style="width:.6in"><col style="width:5.6in"><col style="width:2.1in"></colgroup>
+    <tr style="height:.46in"><th></th><th>Question</th><th>Who asks</th></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q1</td><td>Free meeting rooms in a location for a time range</td><td class="muted">member</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q2</td><td>Credit balance per company</td><td class="muted">company admin</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q3</td><td>Utilisation of each room per week</td><td class="muted">location manager</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q4</td><td>Members who booked but never checked in</td><td class="muted">location manager</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q5</td><td>Revenue per location, local currency and USD</td><td class="muted">finance</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q6</td><td>Companies close to running out of credits</td><td class="muted">finance</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q7</td><td>Most used amenities</td><td class="muted">location manager</td></tr>
+    <tr style="height:.46in"><td class="b" style="color:var(--a1)">Q8</td><td>Average booking length by room size</td><td class="muted">location manager</td></tr>
+  </table>
+  <div class="a card" style="left:9.3in;top:1.45in;width:3.4in;height:2.25in"></div>
+  <p class="a h" style="left:9.5in;top:1.6in;width:3in;height:.6in;font-size:16pt">Every “who” is a database role</p>
+  <p class="a" style="left:9.5in;top:2.25in;width:3in;height:1.35in;font-size:14pt">Row-level security shows each one only its own rows: a manager one location, a member their own bookings. 45 tests.</p>
+  <div class="a card" style="left:9.3in;top:3.9in;width:3.4in;height:2.7in"></div>
+  <p class="a h" style="left:9.5in;top:4.05in;width:3in;height:.6in;font-size:16pt">Every question has a written definition</p>
+  <p class="a" style="left:9.5in;top:4.7in;width:3in;height:1.8in;font-size:14pt">“Never checked in”: a confirmed, finished booking with no door or Wi-Fi event by that member at that location from 15 minutes before the start to the end.</p>
+  <p class="a source">Source: D1_requirements/D1-requirements.md §2, §4 · D2_schema/D2-access.md</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">2</div>
+</section>
+
+<!-- ============================================================ 3. sized for -->
+<section class="slide">
+  <h1 class="a title">Sized for a busy day</h1>
+  <div class="a card" style="left:.6in;top:1.5in;width:3.8in;height:1.95in"></div>
+  <div class="a sv" style="left:.85in;top:1.7in;width:3.3in;color:var(--a1)">1,500</div>
+  <div class="a sl" style="left:.85in;top:2.48in;width:3.3in">bookings a day · 550,000 a year</div>
+  <div class="a card" style="left:4.7in;top:1.5in;width:3.8in;height:1.95in"></div>
+  <div class="a sv" style="left:4.95in;top:1.7in;width:3.3in;color:var(--a1)">12,000</div>
+  <div class="a sl" style="left:4.95in;top:2.48in;width:3.3in">door and Wi-Fi events a day · 4.4 M a year, the largest table</div>
+  <div class="a card" style="left:8.8in;top:1.5in;width:3.8in;height:1.95in"></div>
+  <div class="a sv" style="left:9.05in;top:1.7in;width:3.3in;color:var(--a1)">10 / s</div>
+  <div class="a sl" style="left:9.05in;top:2.48in;width:3.3in">searches designed for · peak 0.5 / s, 7,500 a day</div>
+  <div class="a card" style="left:.6in;top:3.7in;width:3.8in;height:1.95in"></div>
+  <div class="a sv" style="left:.85in;top:3.9in;width:3.3in;color:var(--a1)">&lt; 10 / s</div>
+  <div class="a sl" style="left:.85in;top:4.68in;width:3.3in">writes at the peak</div>
+  <div class="a card" style="left:4.7in;top:3.7in;width:3.8in;height:1.95in"></div>
+  <div class="a sv" style="left:4.95in;top:3.9in;width:3.3in;color:var(--a3)">0.6–1.1 GB</div>
+  <div class="a sl" style="left:4.95in;top:4.68in;width:3.3in">a year, with indexes · the number that decides the ADR</div>
+  <div class="a card" style="left:8.8in;top:3.7in;width:3.8in;height:1.95in"></div>
+  <div class="a sv" style="left:9.05in;top:3.9in;width:3.3in;color:var(--a1)">24 h</div>
+  <div class="a sl" style="left:9.05in;top:4.68in;width:3.3in">how old reports may be · free rooms and balances exact</div>
+  <p class="a muted" style="left:.6in;top:6.05in;width:12.1in;height:.6in;font-size:15pt">Ceilings, not typical days. The seed runs at about 40% of the booking ceiling: 46,553 bookings over 91 days. Retention: money 7 years, events 2 years.</p>
+  <p class="a source">Source: D1_requirements/D1-requirements.md §5</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">3</div>
+</section>
+
+<!-- ============================================================ 4. schema -->
+<section class="slide">
+  <h1 class="a title">14 tables, four things that cannot happen</h1>
+  <img class="a" src="../D2_schema/D2-schema.png" alt="DeskNest schema: 14 tables, from dbdiagram.io" style="left:.6in;top:1.55in;width:6.9in;height:3.107in">
+  <p class="a muted" style="left:.6in;top:4.85in;width:6.9in;height:.7in;font-size:15pt">D2-schema.sql runs on an empty database. The constraints are the design, not decoration.</p>
+  <p class="a muted" style="left:.6in;top:5.6in;width:6.9in;height:.7in;font-size:15pt">The range is [) half open: 10:00–11:00 and 11:00–12:00 do not collide. We tested that boundary.</p>
+
+  <div class="a card" style="left:7.85in;top:1.5in;width:4.85in;height:1.15in"></div>
+  <div class="a dot" style="left:8in;top:1.65in">1</div>
+  <p class="a h" style="left:8.55in;top:1.62in;width:4.1in;height:.45in;font-size:14pt">Two bookings never overlap in one space</p>
+  <p class="a mono pre" style="left:8.55in;top:2.05in;width:4.05in;height:.55in;font-size:11pt">EXCLUDE USING gist (space_id WITH =,
+  tstzrange(...) WITH &amp;&amp;)</p>
+
+  <div class="a card" style="left:7.85in;top:2.8in;width:4.85in;height:1.15in"></div>
+  <div class="a dot" style="left:8in;top:2.95in">2</div>
+  <p class="a h" style="left:8.55in;top:2.92in;width:4.1in;height:.45in;font-size:14pt">Credits never go below zero</p>
+  <p class="a mono pre" style="left:8.55in;top:3.35in;width:4.05in;height:.55in;font-size:11pt">CHECK (credit_balance &gt;= 0)</p>
+
+  <div class="a card" style="left:7.85in;top:4.1in;width:4.85in;height:1.15in"></div>
+  <div class="a dot" style="left:8in;top:4.25in">3</div>
+  <p class="a h" style="left:8.55in;top:4.22in;width:4.1in;height:.45in;font-size:14pt">A booking ends after it starts, within 12 h</p>
+  <p class="a mono pre" style="left:8.55in;top:4.65in;width:4.05in;height:.55in;font-size:11pt">CHECK (ends_at &gt; starts_at)</p>
+
+  <div class="a card" style="left:7.85in;top:5.4in;width:4.85in;height:1.15in"></div>
+  <div class="a dot" style="left:8in;top:5.55in">4</div>
+  <p class="a h" style="left:8.55in;top:5.52in;width:4.1in;height:.45in;font-size:14pt">An event's space belongs to its location</p>
+  <p class="a mono pre" style="left:8.55in;top:5.95in;width:4.05in;height:.55in;font-size:11pt">FOREIGN KEY (space_id, location_id)</p>
+
+  <p class="a source">Source: D2_schema/D2-schema.sql, D2-schema.png, work/d2-rule-tests.sql</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">4</div>
+</section>
+
+<!-- ============================================================ 5. normal form -->
+<section class="slide">
+  <h1 class="a title">3NF, and one derived value kept on purpose</h1>
+  <div class="a card" style="left:.6in;top:1.5in;width:5.2in;height:2.3in;background:var(--dk2)"></div>
+  <p class="a mid" style="left:.9in;top:1.7in;width:4.6in;height:1.9in;font-size:20pt;font-style:italic;color:var(--lt1);font-family:var(--head)">“Every non-key column depends on the key, the whole key, and nothing but the key.”</p>
+  <p class="a h" style="left:.6in;top:4.1in;width:5.2in;height:.4in;font-size:18pt">Why keep a derived balance</p>
+  <ul class="a" style="left:.6in;top:4.55in;width:5.2in;height:1.6in;font-size:16pt">
+    <li>Q2 must be exact and real time</li>
+    <li>The overdraft rule needs one row to CHECK and to lock</li>
+    <li>The ledger is append only; the balance is the cache</li>
+  </ul>
+
+  <div class="a card" style="left:6.3in;top:1.9in;width:2.1in;height:1.7in"></div>
+  <p class="a ctr h mono pre" style="left:6.45in;top:2in;width:1.8in;height:.75in;font-size:15pt">credit_
+transaction</p>
+  <p class="a muted" style="left:6.45in;top:2.8in;width:1.8in;height:.7in;font-size:13pt;text-align:center">append only</p>
+  <div class="a card" style="left:8.55in;top:1.9in;width:2.1in;height:1.7in"></div>
+  <p class="a ctr h mono pre" style="left:8.7in;top:2in;width:1.8in;height:.75in;font-size:15pt">credit_tx_
+apply</p>
+  <p class="a muted" style="left:8.7in;top:2.8in;width:1.8in;height:.7in;font-size:13pt;text-align:center">trigger, same transaction</p>
+  <div class="a card" style="left:10.8in;top:1.9in;width:2.1in;height:1.7in"></div>
+  <p class="a ctr h mono pre" style="left:10.95in;top:2in;width:1.8in;height:.75in;font-size:15pt">company.
+credit_balance</p>
+  <p class="a muted" style="left:10.95in;top:2.8in;width:1.8in;height:.7in;font-size:13pt;text-align:center">CHECK (&gt;= 0)</p>
+  <div class="a arrow" style="left:8.32in;top:2.6in;width:.32in;height:.3in"></div>
+  <div class="a arrow" style="left:10.57in;top:2.6in;width:.32in;height:.3in"></div>
+
+  <div class="a card" style="left:6.3in;top:4.1in;width:6.6in;height:2.05in"></div>
+  <p class="a h" style="left:6.55in;top:4.25in;width:6.1in;height:.4in;font-size:17pt">How drift is caught</p>
+  <p class="a" style="left:6.55in;top:4.7in;width:6.1in;height:1.3in;font-size:15pt">Both writes are in one transaction, and checks.sql reconciles the balance against the ledger for all 300 companies: 0 rows differ.</p>
+  <p class="a source">Source: D2_schema/D2-normal-form.md, D3_data_queries/checks.sql</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">5</div>
+</section>
+
+<!-- ============================================================ 6. critical write -->
+<section class="slide">
+  <h1 class="a title">The critical write is one statement</h1>
+  <p class="a muted" style="left:.6in;top:1.35in;width:12.1in;height:.65in;font-size:16pt">Two members ask for one room at the same moment: exactly one succeeds, and the credits move with it or not at all.</p>
+  <div class="a card" style="left:.6in;top:2.15in;width:7.6in;height:4.5in;background:var(--dk1)"></div>
+  <pre class="a mono" style="left:.85in;top:2.3in;width:7.2in;height:4.2in;font-size:13pt;color:var(--lt1);line-height:1.2">WITH new_booking AS (
+  INSERT INTO booking (space_id, member_id,
+                       starts_at, ends_at)
+  VALUES (...)
+  RETURNING booking_id, space_id, member_id, ...
+)
+INSERT INTO credit_transaction
+       (company_id, booking_id, kind, delta)
+SELECT m.company_id, nb.booking_id,
+       'booking', -(credits for the hours)
+FROM new_booking nb
+JOIN member m USING (member_id)
+JOIN space sp USING (space_id)
+WHERE m.company_id IS NOT NULL;</pre>
+
+  <div class="a card" style="left:8.5in;top:2.15in;width:4.2in;height:1.38in"></div>
+  <div class="a dot" style="left:8.65in;top:2.3in;background:var(--a1)">1</div>
+  <p class="a h" style="left:9.2in;top:2.3in;width:3.35in;height:.4in;font-size:16pt">One statement</p>
+  <p class="a" style="left:9.2in;top:2.7in;width:3.35in;height:.8in;font-size:14pt">The debit cannot exist without its booking: the second INSERT reads the first one's id.</p>
+
+  <div class="a card" style="left:8.5in;top:3.68in;width:4.2in;height:1.38in"></div>
+  <div class="a dot" style="left:8.65in;top:3.83in;background:var(--a1)">2</div>
+  <p class="a h" style="left:9.2in;top:3.83in;width:3.35in;height:.4in;font-size:16pt">No lock by hand</p>
+  <p class="a" style="left:9.2in;top:4.23in;width:3.35in;height:.8in;font-size:14pt">EXCLUDE refuses the overlap and CHECK refuses the overdraft, whether or not the app remembers to lock.</p>
+
+  <div class="a card" style="left:8.5in;top:5.21in;width:4.2in;height:1.38in"></div>
+  <div class="a dot" style="left:8.65in;top:5.36in;background:var(--a1)">3</div>
+  <p class="a h" style="left:9.2in;top:5.36in;width:3.35in;height:.4in;font-size:16pt">The WHERE</p>
+  <p class="a" style="left:9.2in;top:5.76in;width:3.35in;height:.8in;font-size:14pt">An individual member pays by card, so no credits move.</p>
+
+  <p class="a source">Source: D4_critical_write/critical-write.sql, D4-critical-write.md</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">6</div>
+</section>
+
+<!-- ============================================================ 7. two sessions -->
+<section class="slide">
+  <h1 class="a title">Two sessions at the same moment</h1>
+  <table class="a" style="left:.6in;top:1.45in;width:12.1in">
+    <colgroup><col style="width:4.3in"><col style="width:7.8in"></colgroup>
+    <tr style="height:.55in"><th>Test</th><th>Result</th></tr>
+    <tr style="height:.55in"><td>0&nbsp;&nbsp;an individual member</td><td>1 booking, 0 debits, balance untouched</td></tr>
+    <tr style="height:.55in"><td>1&nbsp;&nbsp;same room, overlapping times</td><td>B waited, then the exclusion constraint refused it · 1 booking, 1 debit</td></tr>
+    <tr style="height:.55in"><td>2&nbsp;&nbsp;20 credits, two one-hour bookings</td><td>B waited on the company row, then the balance check refused −20 · 1 booking</td></tr>
+    <tr style="height:.55in"><td>3&nbsp;&nbsp;one booking of 30 credits against 20</td><td>rolled back · 0 bookings, balance still 20</td></tr>
+  </table>
+  <p class="a h" style="left:.6in;top:4.6in;width:6in;height:.4in;font-size:18pt">Test 1, second by second</p>
+  <div class="a" style="left:1in;top:5.59in;width:11.3in;height:2pt;background:var(--a4)"></div>
+  <div class="a" style="left:.87in;top:5.47in;width:.26in;height:.26in;border-radius:50%;background:var(--a1);border:1pt solid var(--lt1)"></div>
+  <div class="a" style="left:5.07in;top:5.47in;width:.26in;height:.26in;border-radius:50%;background:var(--a1);border:1pt solid var(--lt1)"></div>
+  <div class="a" style="left:8.87in;top:5.47in;width:.26in;height:.26in;border-radius:50%;background:var(--a1);border:1pt solid var(--lt1)"></div>
+  <div class="a" style="left:12.17in;top:5.47in;width:.26in;height:.26in;border-radius:50%;background:var(--a3);border:1pt solid var(--lt1)"></div>
+  <p class="a h" style="left:.6in;top:5.05in;width:2.6in;height:.35in;font-size:15pt;text-align:left">11:20:07.694</p>
+  <p class="a muted" style="left:.6in;top:5.85in;width:2.6in;height:.65in;font-size:13pt;text-align:left">B asks for the room</p>
+  <p class="a h" style="left:3.9in;top:5.05in;width:2.6in;height:.35in;font-size:15pt;text-align:center">≈ 2 s</p>
+  <p class="a muted" style="left:3.9in;top:5.85in;width:2.6in;height:.65in;font-size:13pt;text-align:center">B waits while A holds its transaction</p>
+  <p class="a h" style="left:7.7in;top:5.05in;width:2.6in;height:.35in;font-size:15pt;text-align:center">A commits</p>
+  <p class="a muted" style="left:7.7in;top:5.85in;width:2.6in;height:.65in;font-size:13pt;text-align:center">the room is A's</p>
+  <p class="a h" style="left:10.13in;top:5.05in;width:2.6in;height:.35in;font-size:15pt;text-align:right">11:20:09.697</p>
+  <p class="a muted" style="left:10.13in;top:5.85in;width:2.6in;height:.65in;font-size:13pt;text-align:right">B refused, 1 ms later</p>
+  <p class="a source">Source: D4_critical_write/two-session-test.out.txt</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">7</div>
+</section>
+
+<!-- ============================================================ 8. deadlock -->
+<section class="slide">
+  <h1 class="a title">The deadlock we found by measuring</h1>
+  <p class="a muted" style="left:.6in;top:1.35in;width:12.1in;height:.5in;font-size:16pt">We had written that one booking per transaction could not deadlock. The measurement said otherwise.</p>
+  <div class="a card" style="left:.6in;top:2.1in;width:3.8in;height:1.9in"></div>
+  <div class="a sv" style="left:.85in;top:2.3in;width:3.3in;color:var(--a1)">5,311</div>
+  <div class="a sl" style="left:.85in;top:3.08in;width:3.3in">transactions, 12 clients at once</div>
+  <div class="a card" style="left:4.7in;top:2.1in;width:3.8in;height:1.9in"></div>
+  <div class="a sv" style="left:4.95in;top:2.3in;width:3.3in;color:var(--a3)">29</div>
+  <div class="a sl" style="left:4.95in;top:3.08in;width:3.3in">deadlocks</div>
+  <div class="a card" style="left:8.8in;top:2.1in;width:3.8in;height:1.9in"></div>
+  <div class="a sv" style="left:9.05in;top:2.3in;width:3.3in;color:var(--a2)">≈ 1 in 200</div>
+  <div class="a sl" style="left:9.05in;top:3.08in;width:3.3in">and not a fixed number</div>
+  <div class="a card" style="left:.6in;top:4.3in;width:5.9in;height:2.35in"></div>
+  <p class="a h" style="left:.85in;top:4.45in;width:5.4in;height:.4in;font-size:18pt">Why</p>
+  <p class="a" style="left:.85in;top:4.9in;width:5.4in;height:1.65in;font-size:15pt">Postgres writes a booking's index entry before it runs the exclusion check, so two sessions can each write theirs, then each wait for the other inside that window.</p>
+  <div class="a card" style="left:6.8in;top:4.3in;width:5.9in;height:2.35in"></div>
+  <p class="a h" style="left:7.05in;top:4.45in;width:5.4in;height:.4in;font-size:18pt">What it means</p>
+  <p class="a" style="left:7.05in;top:4.9in;width:5.4in;height:1.65in;font-size:15pt">Correctness holds: Postgres cancels one side and the room ends with one booking. The app must retry on SQLSTATE 40P01, not only on the overlap error.</p>
+  <p class="a source">Source: D4_critical_write/test5-deadlock-race.sql, two-session-test.out.txt</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">8</div>
+</section>
+
+<!-- ============================================================ 9. indexes -->
+<section class="slide">
+  <h1 class="a title">Two indexes, before and after</h1>
+  <div class="a chart" style="left:.6in;top:1.4in;width:5.9in;height:3.4in">
+    <div class="ct">Q3 utilisation: pages touched</div>
+    <div class="plot">
+      <div class="col"><div class="val">2,929</div><div class="bar" style="height:85%"></div></div>
+      <div class="col"><div class="val">108</div><div class="bar" style="height:3.13%"></div></div>
+    </div>
+    <div class="cats"><div>before</div><div>after</div></div>
+  </div>
+  <div class="a chart" style="left:6.8in;top:1.4in;width:5.9in;height:3.4in">
+    <div class="ct">Q6 low credits: milliseconds</div>
+    <div class="plot">
+      <div class="col"><div class="val">5.366</div><div class="bar" style="height:85%"></div></div>
+      <div class="col"><div class="val">1.593</div><div class="bar" style="height:25.23%"></div></div>
+    </div>
+    <div class="cats"><div>before</div><div>after</div></div>
+  </div>
+  <p class="a mono pre muted" style="left:.6in;top:4.9in;width:5.9in;height:.55in;font-size:11pt">booking (space_id, starts_at) INCLUDE (ends_at)
+WHERE status = 'confirmed'</p>
+  <p class="a mono pre muted" style="left:6.8in;top:4.9in;width:5.9in;height:.55in;font-size:11pt">credit_transaction (created_at)
+WHERE kind IN ('booking', 'refund')</p>
+  <p class="a" style="left:.6in;top:5.55in;width:5.9in;height:1.1in;font-size:14pt">Stops opening the table (Heap Fetches: 0). The clock barely moves, 3.801 → 3.309 ms, because the 10 MB table already sits in a 128 MB cache.</p>
+  <p class="a" style="left:6.8in;top:5.55in;width:5.9in;height:1.1in;font-size:14pt">Opposite shape: pages stay, but 27,574 of 39,201 rows are no longer looked at only to be thrown away, so the time falls to a third.</p>
+  <p class="a source">Source: D3_data_queries/D3-performance.md, explain.out.txt</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">9</div>
+</section>
+
+<!-- ============================================================ 10. refused + surprise -->
+<section class="slide">
+  <h1 class="a title">One index refused, one surprise</h1>
+  <div class="a card" style="left:.6in;top:1.45in;width:5.6in;height:5.2in"></div>
+  <p class="a h" style="left:.85in;top:1.6in;width:5.1in;height:.45in;font-size:18pt">Q4: measured, not kept</p>
+  <div class="a sv" style="left:.85in;top:2.15in;width:5.1in;color:var(--a3)">5,392 kB</div>
+  <div class="a sl" style="left:.85in;top:2.93in;width:5.1in">index on a 10 MB table of 174,150 events</div>
+  <ul class="a" style="left:.85in;top:3.75in;width:5.1in;height:2.7in;font-size:15pt">
+    <li style="margin-bottom:8pt">Whole period: the planner ignores it and scans anyway</li>
+    <li style="margin-bottom:8pt">One week: 11.4 → 4.0 ms, but an earlier run came out the other way round</li>
+    <li>Revisit when access_event passes 100 MB</li>
+  </ul>
+  <div class="a chart" style="left:6.5in;top:1.4in;width:6.2in;height:3.3in">
+    <div class="ct">Q1 free rooms: milliseconds</div>
+    <div class="plot">
+      <div class="col"><div class="val">0.158</div><div class="bar" style="height:9.12%"></div></div>
+      <div class="col"><div class="val">1.473</div><div class="bar" style="height:85%"></div></div>
+    </div>
+    <div class="cats"><div>GiST of EXCLUDE</div><div>with Q3's index present</div></div>
+  </div>
+  <p class="a" style="left:6.5in;top:4.8in;width:6.2in;height:1.1in;font-size:14pt">Q1 needs no index, but Q3's covering index makes it about eight times slower: its plan filters the time range after the index, reading all 225 confirmed bookings of a space where the GiST returns the one that collides.</p>
+  <p class="a h" style="left:6.5in;top:5.95in;width:6.2in;height:.75in;font-size:14pt">The planner estimates 84 rows (really 225) against 1, and takes the wrong one. We keep Q3's index and say the trade out loud.</p>
+  <p class="a source">Source: D3_data_queries/D3-performance.md</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">10</div>
+</section>
+
+<!-- ============================================================ 11. decision -->
+<section class="slide">
+  <h1 class="a title">Postgres alone, on the numbers</h1>
+  <div class="a card" style="left:.6in;top:1.45in;width:3.8in;height:3.05in"></div>
+  <div class="a card ctr" style="left:.85in;top:1.65in;width:1.45in;height:.38in;border-radius:.08in;background:var(--a1);color:var(--lt1);font-size:13pt;font-weight:700">Chosen</div>
+  <p class="a h" style="left:.85in;top:2.15in;width:3.3in;height:.45in;font-size:18pt">Postgres alone</p>
+  <p class="a" style="left:.85in;top:2.65in;width:3.3in;height:1.75in;font-size:16pt">Under 10 writes a second against “thousands”; 0.6–1.1 GB a year against “hundreds of GB”. One transaction, one backup.</p>
+  <div class="a card" style="left:4.7in;top:1.45in;width:3.8in;height:3.05in"></div>
+  <div class="a card ctr" style="left:4.95in;top:1.65in;width:1.45in;height:.38in;border-radius:.08in;background:var(--a4);color:var(--lt1);font-size:13pt;font-weight:700">Not chosen</div>
+  <p class="a h" style="left:4.95in;top:2.15in;width:3.3in;height:.45in;font-size:18pt">+ Redis for free rooms</p>
+  <p class="a" style="left:4.95in;top:2.65in;width:3.3in;height:1.75in;font-size:16pt">Q1 and Q2 must be exact, and a cache of free rooms is a cache of the thing that must never be stale.</p>
+  <div class="a card" style="left:8.8in;top:1.45in;width:3.8in;height:3.05in"></div>
+  <div class="a card ctr" style="left:9.05in;top:1.65in;width:1.45in;height:.38in;border-radius:.08in;background:var(--a4);color:var(--lt1);font-size:13pt;font-weight:700">Not chosen</div>
+  <p class="a h" style="left:9.05in;top:2.15in;width:3.3in;height:.45in;font-size:18pt">+ DuckDB for reports</p>
+  <p class="a" style="left:9.05in;top:2.65in;width:3.3in;height:1.75in;font-size:16pt">Not freshness: reports may be 24 h old. It needs a copy of booking, the table the critical write depends on.</p>
+  <div class="a card" style="left:.6in;top:4.75in;width:5.9in;height:1.9in;background:var(--dk2)"></div>
+  <p class="a b" style="left:.85in;top:4.9in;width:5.4in;height:.45in;font-size:18pt;color:var(--a2)">RPO 1 minute · RTO 4 hours</p>
+  <p class="a" style="left:.85in;top:5.4in;width:5.4in;height:1.15in;font-size:15pt;color:var(--lt1)">Point-in-time recovery: the balance must match its ledger, so every table comes back to the same instant.</p>
+  <div class="a card" style="left:6.8in;top:4.75in;width:5.9in;height:1.9in"></div>
+  <p class="a h" style="left:7.05in;top:4.9in;width:5.4in;height:.45in;font-size:18pt">The twist, and when to revisit</p>
+  <p class="a" style="left:7.05in;top:5.4in;width:5.4in;height:1.15in;font-size:15pt">Amenities in link tables, not JSONB: a foreign key keeps names from drifting. Revisit at access_event &gt; 100 MB, writes &gt; 1,000/s, a report &gt; 10 s.</p>
+  <p class="a source">Source: D5_adr/D5-adr.md, D5_adr/table-sizes.out.txt</p>
+  <div class="a footer">DeskNest · CS206 · Case 7</div>
+  <div class="a num">11</div>
+</section>
+
+<!-- ============================================================ 12. what we got wrong -->
+<section class="slide dark">
+  <h1 class="a title">What we got wrong, and how we found it</h1>
+  <p class="a" style="left:.6in;top:1.35in;width:12.1in;height:.65in;font-size:17pt;color:var(--a6)">Nothing here is right because it ran. Every answer has a second query that reaches it another way, and seven invariants must all read zero.</p>
+
+  <div class="a card" style="left:.6in;top:2.25in;width:5.9in;height:1.85in;background:var(--dk1)"></div>
+  <div class="a dot" style="left:.8in;top:2.45in">1</div>
+  <p class="a b" style="left:1.4in;top:2.43in;width:4.9in;height:.45in;font-size:17pt;color:var(--lt1)">Two of the eight answers</p>
+  <p class="a" style="left:1.4in;top:2.9in;width:4.9in;height:1.15in;font-size:14pt;color:var(--a6)">Q6 divided a balance by a spend rate measured to a different date. Q3 started FROM booking and hid 26 of 780 room-weeks with no bookings.</p>
+
+  <div class="a card" style="left:6.8in;top:2.25in;width:5.9in;height:1.85in;background:var(--dk1)"></div>
+  <div class="a dot" style="left:7in;top:2.45in">2</div>
+  <p class="a b" style="left:7.6in;top:2.43in;width:4.9in;height:.45in;font-size:17pt;color:var(--lt1)">The deadlock claim</p>
+  <p class="a" style="left:7.6in;top:2.9in;width:4.9in;height:1.15in;font-size:14pt;color:var(--a6)">“One booking per transaction cannot deadlock.” Slide 8 measured 29.</p>
+
+  <div class="a card" style="left:.6in;top:4.3in;width:5.9in;height:1.85in;background:var(--dk1)"></div>
+  <div class="a dot" style="left:.8in;top:4.5in">3</div>
+  <p class="a b" style="left:1.4in;top:4.48in;width:4.9in;height:.45in;font-size:17pt;color:var(--lt1)">An invented requirement</p>
+  <p class="a" style="left:1.4in;top:4.95in;width:4.9in;height:1.15in;font-size:14pt;color:var(--a6)">An ADR argument rested on a front desk asking who is in the building. It is in none of our documents, so it came out.</p>
+
+  <div class="a card" style="left:6.8in;top:4.3in;width:5.9in;height:1.85in;background:var(--dk1)"></div>
+  <div class="a dot" style="left:7in;top:4.5in">4</div>
+  <p class="a b" style="left:7.6in;top:4.48in;width:4.9in;height:.45in;font-size:17pt;color:var(--lt1)">An arithmetic slip</p>
+  <p class="a" style="left:7.6in;top:4.95in;width:4.9in;height:1.15in;font-size:14pt;color:var(--a6)">128 MB of cache is 134,217,728 bytes, not 128,000,000.</p>
+
+  <p class="a" style="left:.6in;top:6.42in;width:11.5in;height:.4in;font-size:14pt;color:var(--a2)">D6 AI log: 16 entries, 5 required. Two models from another family found a false argument in our ADR.</p>
+  <p class="a source">Source: D6_ai_log/D6-ai-log.md, D5_adr/S12-workshop.md</p>
+  <div class="a num">12</div>
+</section>
+
+<script>
+  // Screen only: one slide at a time, scaled to the window. Printing ignores all of this.
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  let at = 0;
+  function fit() {
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    document.documentElement.style.setProperty("--s", s);
+  }
+  function show(n) {
+    at = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle("on", k === at));
+    history.replaceState(null, "", "#" + (at + 1));
+  }
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { show(at + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { show(at - 1); e.preventDefault(); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+    }
+  });
+  document.addEventListener("click", (e) => show(e.clientX < window.innerWidth / 3 ? at - 1 : at + 1));
+  window.addEventListener("resize", fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
