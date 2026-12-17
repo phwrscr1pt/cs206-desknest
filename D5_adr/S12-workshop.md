@@ -72,8 +72,8 @@ after the fixes, which still needs another team.
 
 ## Before Thursday 17:00
 
-- **Decided 15 Dec:** who fixes it, and PITR before real bookings (ADR-1, Consequences). **Still to ask the lecturer:**
-  may door controllers be assumed to buffer events while the database is down?
+- **Decided 15 Dec:** who fixes it, and PITR before real bookings (ADR-1, Consequences). **Assumption we keep:**
+  door controllers buffer their events while the database is down (marked as an assumption in ADR-1's Context).
 - **D4:** done. Re-run from GitHub on a fresh PostgreSQL 17, its tests ended in the same states as the recorded run.
   Two tests were added after that re-run: test 0, an individual member, who gets a booking and no debit, and test 5,
   which shows that two overlapping bookings of one room can deadlock inside the exclusion check. Test 5 needs
