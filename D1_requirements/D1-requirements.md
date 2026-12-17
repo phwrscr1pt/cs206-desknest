@@ -58,7 +58,7 @@ which equipment each room has · companies, their plans and **every credit movem
 | A booking is charged twice | one debit, one refund and one card payment per booking (three partial UNIQUE indexes) |
 | A booking ends before it starts, or lasts more than 12 hours | `CHECK` |
 
-## 7. Assumptions (to confirm at Checkpoint 1)
+## 7. Assumptions the team chose
 1. **Every desk is its own space** with capacity 1; booking a hot desk means the system picks any free desk.
 2. **Company members pay with their company's credits; individual members pay by card** for each booking.
 3. **Revenue counts where money is received:** a card payment at the location of the booked space; a plan
