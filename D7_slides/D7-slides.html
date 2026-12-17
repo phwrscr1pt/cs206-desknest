@@ -338,7 +338,7 @@ WHERE m.company_id IS NOT NULL;</pre>
 WHERE status = 'confirmed'</p>
   <p class="a mono pre muted" style="left:6.8in;top:4.9in;width:5.9in;height:.55in;font-size:11pt">credit_transaction (created_at)
 WHERE kind IN ('booking', 'refund')</p>
-  <p class="a" style="left:.6in;top:5.55in;width:5.9in;height:1.1in;font-size:14pt">Stops opening the table (Heap Fetches: 0). The clock barely moves, 3.801 → 3.309 ms, because the 10 MB table already sits in a 128 MB cache.</p>
+  <p class="a" style="left:.6in;top:5.55in;width:5.9in;height:1.1in;font-size:14pt">Nearly stops opening the table (Heap Fetches: 23 of 4,728 rows). The clock barely moves, 3.801 → 3.309 ms, because the 3.8 MB table already sits in a 128 MB cache.</p>
   <p class="a" style="left:6.8in;top:5.55in;width:5.9in;height:1.1in;font-size:14pt">Opposite shape: pages stay, but 27,574 of 39,201 rows are no longer looked at only to be thrown away, so the time falls to a third.</p>
   <p class="a source">Source: D3_data_queries/D3-performance.md, explain.out.txt</p>
   <div class="a footer">DeskNest · CS206 · Case 7</div>

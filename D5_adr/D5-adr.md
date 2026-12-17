@@ -15,7 +15,7 @@ analytics store beside it?
 | Rows per day | bookings ~1,500 (busy-day ceiling); door and Wi-Fi events ~12,000 | D1 §5 |
 | Peak writes | under 10 per second | D1 §5 |
 | Peak reads, hottest query | Q1 ~0.5 / s, designed for 10 / s; 1.473 ms a run | D1 §5, `D3-performance.md` |
-| Size after one year | 2.2 GB by the workshop rule; 0.55 GB measured (D1: 0.6–1.1 GB) | `table-sizes.out.txt` |
+| Size after one year | 2.2 GB by the workshop rule; 0.55 GB from the measured bytes per row at D1's yearly volumes (D1: 0.6–1.1 GB) | `table-sizes.out.txt`, D1 §5 |
 | Freshness | Q1 and Q2 exact; reports up to 24 h | D1 §5 |
 | Down for 10 minutes | nobody can book or see credits; doors keep working | assumption: door controllers buffer events |
 | RPO / RTO | 1 minute / 4 hours | Decision |
@@ -25,7 +25,7 @@ analytics store beside it?
 1. **PostgreSQL alone.** *Pros:* a booking and its credit debit are one transaction, guarded by the EXCLUDE
    constraint and `CHECK (credit_balance >= 0)` in the same database. Q1 needs no index of its own. One system to
    back up and monitor. *Cons:* reports share the server with bookings and can slow
-   Q1 at the 09:00 peak. A row store reads whole rows to count events: Q4 takes 63.3 ms over 91 days, about 1.2 s
+   Q1 at the 09:00 peak. A row store reads whole rows to count events: Q4 takes 63.3 ms over 91 days, about 1.6 s
    for a year (an estimate that assumes time grows with rows, not a measurement).
 2. **PostgreSQL + Redis for room availability.** *Pros:* sub-millisecond reads; searches leave the database.
    *Cons:* Q1 must be exact, and a cache can say "free" when the constraint says taken. Every booking still goes
@@ -51,18 +51,24 @@ who are already inside keep working.
 
 ## Consequences
 
-- **Easier:** D4 is one transaction; one backup; every question is SQL over the same tables.
-- **Downsides we accept:** reports compete with bookings, so they run outside 08:30–09:30, and a read replica comes
-  before any new store. One server is a single point of failure: 10 minutes down is 10 minutes without bookings.
-- **The gap in our RPO:** our managed plan has daily backups only, so today we could lose up to 24 hours.
-  **Decided 15 Dec:** buy point-in-time recovery before real bookings; accept 24 hours while this is a course
-  project. A lost day is up to ~1,500 bookings, ~1,100 credit movements and ~400 payments that nothing can rebuild.
-- **Operate and monitor:** monthly, restore to a test database, time it against 4 hours, and run `checks.sql` (must
-  read 0). Watch WAL archiving, Q1's p95 at 09:00 (request log; `pg_stat_statements` keeps no percentiles),
-  `access_event`'s size, nightly report times and free disk. **Leo** owns backups and the restore test, **Fay** the
-  monitoring.
-- **Retention:** delete events older than 2 years nightly; if that gets slow, partition by month and drop months.
-- **Revisit when:**
+What gets easier: D4 is one transaction, there is one backup, and every question is SQL over the same tables.
+
+What we accept: reports compete with bookings, so they run outside 08:30–09:30, and a read replica comes before
+any new store. One server is a single point of failure, and 10 minutes down is 10 minutes without bookings.
+
+Our RPO has a gap today. The managed plan we are on backs up once a day, so we could lose up to 24 hours. A lost
+day is up to ~1,500 bookings, ~1,100 credit movements and ~400 payments that nothing can rebuild. We decided on
+15 Dec to buy point-in-time recovery before real bookings and to accept the 24 hours while this is a course
+project.
+
+To operate it: once a month, restore to a test database, time it against the 4 hours, and run `checks.sql`,
+which must read 0. Watch WAL archiving, Q1's p95 at 09:00 (from the request log, since `pg_stat_statements`
+keeps no percentiles), `access_event`'s size, nightly report times and free disk. Leo owns the backups and the
+restore test, Fay the monitoring.
+
+Events older than 2 years are deleted nightly. If that gets slow, partition by month and drop whole months.
+
+We revisit the decision when:
     - Q1's p95 passes 50 ms at 09:00. Move reports to a replica first.
     - `access_event` passes 100 MB, where it starts competing for the 128 MB cache. Re-measure Q4 and the index D3 refused.
     - `access_event` passes 50 M rows, or a weekly report takes over 10 s. Partition by month, then reconsider option 3.
@@ -71,7 +77,7 @@ who are already inside keep working.
 # ADR-2: Amenities and room equipment in link tables, not JSONB
 
 **Context.** The twist: amenities differ by location and equipment by room. Q7 ranks room equipment by booked
-hours. The seed has 9 amenities, 10 location rows and 168 room rows.
+hours. The seed has 9 amenities, 10 rows linking an amenity to a location and 168 linking one to a room.
 
 **Options.** (1) *Link tables* `amenity`, `location_amenity`, `space_amenity`: a room points at a catalog row by id,
 so equipment is never free text and Q7 is a join and a GROUP BY; a per-item attribute (screen size) needs a schema

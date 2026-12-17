@@ -24,15 +24,16 @@ CREATE INDEX booking_space_time_confirmed
 
 | | before | after |
 |---|---|---|
-| plan for `booking` | Bitmap Index Scan on `booking_no_overlap`, then Bitmap Heap Scan | Index Only Scan, `Heap Fetches: 0` |
+| plan for `booking` | Bitmap Index Scan on `booking_no_overlap`, then Bitmap Heap Scan | Index Only Scan, `Heap Fetches: 23` |
 | pages touched | 2,929 | 108 |
 | time | 3.801 ms | 3.309 ms |
 | index size | | 1,688 kB |
 
 Before the index the query already found its rows through a GiST index, the one the EXCLUDE
-constraint builds. Finding them was cheap. Reading 4,720 booking rows out of the table was what cost. The index is partial because every row this query reads has `status = 'confirmed'`, and it
-carries `ends_at` along so the query can answer out of the index alone, which is what `Heap Fetches:
-0` means. 2,821 page reads disappear and the table is never opened.
+constraint builds. Finding them was cheap. Reading 4,728 booking rows out of the table was what cost. The index is partial because every row this query reads has `status = 'confirmed'`, and it
+carries `ends_at` along, so almost every row is answered out of the index. `Heap Fetches: 23` is
+what the plan reports: 23 rows still went to the table, the other 4,705 did not. 2,821 page reads
+disappear.
 
 The clock barely moves, and the reason is in the conditions above. D1 section 5 named this index
 ("index on (space, time)") for a table expected to grow by about 512 bookings a day.

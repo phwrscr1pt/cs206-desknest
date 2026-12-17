@@ -89,6 +89,49 @@ measure it again.
 > needed nothing: Q1 already runs on the GiST index the EXCLUDE constraint creates to stop double
 > bookings, so one constraint pays for both the rule and the search."
 
+## Who can see what: roles and row-level security
+
+She asked this twice on Friday of session 11. Two separate things do the work.
+
+A **GRANT** decides which tables and which columns a role may touch. A **policy** decides which rows. A
+manager is granted `member(member_id, company_id, full_name, home_location_id)` but not `email`, and a policy
+then keeps only the members who booked at that manager's location.
+
+DeskNest has five roles, one per job in D1 §2: `desknest_member`, `desknest_company_admin`,
+`desknest_manager`, `desknest_finance`, `desknest_door`. They are `NOLOGIN`, so nobody logs in as a role; the
+application has its own login and is granted the role of the screen it serves. Row-level security is on for 10
+tables, with 24 policies, and `work/access-tests.sql` proves it with 45 tests, each rolled back.
+
+Who the request is for is a setting the server writes after login, for one transaction only:
+`SET LOCAL app.member_id = '2958'`. With no setting the value reads as NULL, and NULL matches nothing, so the
+role sees no rows. That is what default-deny means: with security on and no policy
+that fits, the role is shown nothing.
+
+The application never logs in as the owner, because the owner skips row-level security entirely.
+
+## SQL injection
+
+*"Never build SQL from user text."* Values go in as parameters, never glued into the string. DeskNest has no
+application yet, so this is a rule for whoever writes one. Booking goes through `book_space()`, which takes
+parameters, so the booking screen has nothing left to glue. The roles are what limits the damage if someone writes it the wrong way anyway. A member's login
+cannot read another company's rows even if a query asks for all of them, because the policy filters first.
+
+## How a schema change ships to a live DeskNest
+
+Session 12: expand, then contract. Four deploys, never one.
+
+1. Add the new column or table. Nothing reads it yet, so nothing breaks.
+2. Write to both the old and the new place.
+3. Backfill the rows that existed before step 1.
+4. Stop reading the old place, then drop it.
+
+Every step is its own file in git, numbered, and an old file is never edited. `work/ai-pair-s12/` holds the
+one we wrote for session 12, a trigger that refuses a booking outside the location's opening hours. The first
+attempt had three faults, all found by running it on the seed: it never looked at the rows that already
+existed, it watched only `booking`, so one UPDATE on `location` broke 6,084 rows in silence, and it did the
+whole scan inside one deploy. The fixed version is the expand step on its own, with the backfill and the check
+on the other two tables split out.
+
 ## RPO and RTO (the S12 slide)
 
 RPO is how much data we can afford to lose, measured in time. RTO is how long we can be down.

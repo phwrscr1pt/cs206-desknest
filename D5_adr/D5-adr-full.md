@@ -3,8 +3,7 @@
 # DeskNest: D5 Architecture Decision Records
 
 **Status:** draft for Checkpoint 2 (S12, Tue 15 Dec): Claude's draft as the base, six additions from Fay's own ADR, then
-the fixes from the S12 workshop's AI objections (`D5_adr/S12-workshop.md`, step 4). Not yet reviewed by another team or
-the lecturer.
+the fixes from the S12 workshop's AI objections (`D5_adr/S12-workshop.md`, step 4). Not reviewed by another team.
 **Numbers:** D1 §5 estimates, and measurements on the D3 seed (PostgreSQL 17.12, 46,553 bookings over 91 days).
 **Terms:** RPO is how much data we can lose, measured in time. RTO is how long we can be down. WAL is Postgres's log of
 every change. PITR (point-in-time recovery) is a base copy plus that log, replayed to any chosen second.
@@ -54,7 +53,7 @@ age.
      system to back up and monitor.
    - *Cons:* reports and bookings share one server, so a heavy report can slow Q1 in the 09:00 peak. A row store reads
      whole rows to count them. Q4 over 91 days takes 63.3 ms on 174,150 events; a year of events at D1's rate is 25×
-     that, roughly **1.2 s** (*inference: assumes time grows with rows, not measured*). Keeping events for only 2 years
+     that, roughly **1.6 s** (*inference: assumes time grows with rows, not measured*). Keeping events for only 2 years
      means deleting ~12,000 rows a day.
 
 2. **PostgreSQL + Redis for room availability.** Keep a free/booked map per room in Redis and answer Q1 from it.
@@ -149,14 +148,14 @@ room-equipment rows across 510 spaces.
 
 ## Decision
 
-**Option 1: link tables.** 9 amenities and 168 room rows form a small, fixed list. Q7 is only right if each
+**Option 1: link tables.** 9 amenities and the 168 rows linking them to rooms form a small, fixed list. Q7 is only right if each
 room's equipment refers to one catalog entry, which the link table and its foreign key guarantee.
 
 ## Consequences
 
 - **Easier:** a new amenity is an INSERT, not a migration; Q7 is plain SQL.
-- **To do:** `CREATE UNIQUE INDEX amenity_name_ci ON amenity (lower(name));` so the catalog cannot hold two spellings
-  of one amenity.
+- **Done 16 Dec:** `CREATE UNIQUE INDEX amenity_name_ci ON amenity (lower(name));` so the catalog cannot hold two
+  spellings of one amenity (`D2-schema.sql` line 59, test 30).
 - **Downside:** per-item attributes need a schema change.
 - **Revisit when:** equipment needs attributes that differ by kind (screen size, kit model). Then add a
   `details jsonb` column to `space_amenity` and keep the link table and its foreign key. Also revisit if locations

@@ -185,8 +185,8 @@ Q6, companies close to running out. `credit_transaction (created_at) WHERE kind 
 | rows examined | 39,201, of which 27,574 discarded | 11,627 |
 | time | 5.366 ms | 1.593 ms |
 
-Opposite shapes. Q3 stops opening the table, which is why `Heap Fetches: 0`, and the clock hardly
-moves because the table is 10 MB and already in a 128 MB cache. Q6 keeps its pages but stops
+Opposite shapes. Q3 nearly stops opening the table, `Heap Fetches: 23` out of 4,728 rows, and the
+clock hardly moves because the table is 3.8 MB and already in a 128 MB cache. Q6 keeps its pages but stops
 looking at 27,574 rows to throw them away, and the time falls to a third.
 
 *Source: D3_data_queries/D3-performance.md, explain.out.txt*

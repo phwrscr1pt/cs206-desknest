@@ -10,7 +10,7 @@
 -- Q3, utilisation of each meeting room per week. D1 section 5 promised this one: "index on
 -- (space, time)". Partial, because every row the query reads has status = 'confirmed'. Covering,
 -- because the query wants nothing from the row except how long the booking was, so with ends_at
--- carried in the index the answer never touches the table: Heap Fetches: 0.
+-- carried in the index almost no row needs the table: Heap Fetches: 23 of 4,728.
 -- Pages touched fall from 2,929 to 108. Run time barely moves (3.801 ms to 3.309 ms) because at
 -- 3,840 kB the whole table already sits in a 128 MB cache, so the pages it saves were free to read
 -- anyway. Pages are the number that keeps meaning something once the table outgrows the cache.
@@ -18,9 +18,9 @@ CREATE INDEX booking_space_time_confirmed
   ON booking (space_id, starts_at) INCLUDE (ends_at) WHERE status = 'confirmed';
 
 -- Q6, companies close to running out of credits. The query reads one month of the ledger, and the
--- scan it replaces had to look at all 39,201 rows to throw 27,574 of them away. 4.678 ms to
--- 1.372 ms, which is CPU saved on rows never examined, not pages saved: buffers go slightly up
--- (657 to 682) because a bitmap scan rechecks what it finds.
+-- scan it replaces had to look at all 39,201 rows to throw 27,574 of them away. 5.366 ms to
+-- 1.593 ms, which is CPU saved on rows never examined, not pages saved: buffers go slightly up
+-- (630 to 655) because a bitmap scan rechecks what it finds.
 CREATE INDEX credit_tx_spend_time
   ON credit_transaction (created_at) WHERE kind IN ('booking', 'refund');
 

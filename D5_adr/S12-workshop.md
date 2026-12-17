@@ -5,7 +5,7 @@ tests remain before Thursday 17:00." 70 minutes in teams, feedback only.
 
 ## Step 1. Numbers on our case: done
 
-All seven numbers are in ADR-1's Context table (`D5-adr.md`). Two are assumptions still to confirm: whether the doors
+All seven numbers are in ADR-1's Context table (`D5-adr.md`). Two are assumptions the team chose, listed in D1 §7: that the doors
 keep working while the database is down, and RPO 1 minute / RTO 4 hours (from Fay's ADR and `NOTES.md`).
 
 ## Step 2. Every place we chose something: done
@@ -50,9 +50,9 @@ checked against the files or by running Postgres before we kept it:
 | The 1-minute RPO is not what our managed plan gives (daily backups = up to 24 h), and there is no RTO | both | `NOTES.md` says so | RPO 1 min and RTO 4 h stated, with the 24 h truth until PITR is bought; restore test timed and followed by `checks.sql` |
 | "A second store would split" the booking and its debit: neither alternative does, because Postgres keeps both | both | true of options 2 and 3 as we wrote them | argument removed; the decision now rests on exactness and the cost of a second copy |
 | `pg_stat_statements` cannot give Q1's p95 | astra | its columns on PostgreSQL 17: total, min, max, mean, stddev, no percentiles | p95 from the application's request log; mean and max from `pg_stat_statements` |
-| The foreign key does not stop `'projector'` and `'Projector'` both existing; Q7 counts room equipment only | sol | both inserted under `UNIQUE (name)`; D1 assumption 5 | ADR-2 corrected; to do: a unique index on `lower(name)` |
+| The foreign key does not stop `'projector'` and `'Projector'` both existing; Q7 counts room equipment only | sol | both inserted under `UNIQUE (name)`; D1 assumption 5 | ADR-2 corrected; the unique index on `lower(name)` was added on 16 Dec |
 | Smaller mismatches: Q4's freshness was not in D1; retention said "money" where D1 says bookings, credits and payments; D1's own storage estimate was missing | both | D1 §2 and §5 | all three fixed |
-| Load-test searches, writes and reports together at projected volume | astra | right, but beyond this project | not done; the two estimates it questions (1.2 s, 14 ms per second) are labelled as inferences |
+| Load-test searches, writes and reports together at projected volume | astra | right, but beyond this project | not done; the two estimates it questions (1.6 s, 14 ms per second) are labelled as inferences |
 
 **Checklist** (the sheet's 8 points). The two models graded draft v1; the v2 column is our own grade after the fixes,
 after the fixes, which still needs another team.

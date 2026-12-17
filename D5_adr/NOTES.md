@@ -48,13 +48,12 @@ the credit side. Postgres writes a booking's index entry before it runs the excl
 inserting overlapping bookings into one room can each end up waiting on the other inside that window. Test 5
 measured 29 of them in 5,311 attempts, and an earlier run 25 in 5,427. The consequence for the application is a retry on SQLSTATE 40P01.
 
-## Still to decide for the ADR
+## Considered, left out of scope
 
-- `access_event`: 174,150 rows in 91 days here, and D1 §5 projects 4.4 M a year. The index measured for
-  Q4 cost 5,392 kB and the planner refused it on the whole-period report (`D3_data_queries/indexes.sql`).
-  This is the non-relational-or-not decision the brief requires.
-- `usd_rate` on `payment` against the separate `exchange_rate` table.
-- The composite foreign key on `access_event (space_id, location_id)`.
-- `team_plan` and whether a quantity belongs on it.
-- The second UNIQUE on `space`, which exists only as the target of that composite FK.
-- Q7: location-wide amenities have no usage signal, so they cannot be ranked (D1 assumption 5).
+Each of these was looked at and left where it is. None is open.
+
+- `usd_rate` on `payment` against the separate `exchange_rate` table. The rate is kept on the payment
+  because a payment must still show what it was charged at years later, even after the rate changes.
+- `team_plan` and whether a quantity belongs on it. No question in D1 asks for one, so it is not there.
+- Q7 ranks room equipment only. Amenities that belong to a whole location are not booked, so there is
+  nothing to count for them (D1 assumption 5).

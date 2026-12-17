@@ -28,7 +28,7 @@ which equipment each room has · companies, their plans and **every credit movem
 |---|---|---|---|---|
 | Q1 | Free meeting rooms in a location for a time range | location, start, end | room, capacity | no confirmed booking overlaps the range |
 | Q2 | Credit balance per company | — | company, balance | the sum of all its credit movements |
-| Q3 | Utilisation of each room per week | location, week | room, booked h, open h, % | confirmed booked hours ÷ opening hours that week (Mon–Sun, local time) |
+| Q3 | Utilisation of each room per week | location, week | room, booked h, open h, % | confirmed booked hours ÷ opening hours that week (Mon–Sun, local time); meeting rooms, since "room" is the unit the question asks for. `checks.sql` reports all three space types |
 | Q4 | Members who booked but never checked in | period | member, number of such bookings | a confirmed, finished booking with no door or Wi-Fi event by that member at that location from 15 min before the start to the end |
 | Q5 | Revenue per location, local currency and USD | period | location, local amount, USD | money received (§7.3), converted at the latest rate on or before the local payment date |
 | Q6 | Companies close to running out of credits | — | company, balance, credits/day, days left | fewer than 7 days of credits left at the last 30 days' net spend |
